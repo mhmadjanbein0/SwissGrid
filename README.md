@@ -250,6 +250,7 @@ Data/                        Sample tournament file
 | **2.1** | Released | Optional rematches for small events, window fixes, UI polish |
 | **2.2** | Released | Tournament list, event officials and time control, player titles, rating change and performance, PDF / Excel / TRF export, colour-balance fix, sharper icon |
 | **2.2.1** | Released | FIDE TRF report closer to TRF-16 (federation, round dates, "Lastname, Firstname"); no TRF while results are missing; documentation aligned |
+| **2.2.2** | Released | Fix: PDF export failed in the downloaded SwissGrid.exe (missing font file) |
 | **3.0** | Planned | SQLite database and a reusable player list (club members) |
 
 ---

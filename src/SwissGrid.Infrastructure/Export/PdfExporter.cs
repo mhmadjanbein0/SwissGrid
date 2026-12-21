@@ -18,13 +18,27 @@ public static class PdfExporter
     private const string HeaderFill = "#EDF1F7";
     private const string Line = "#E2E6EE";
     private const string Accent = "#1C2C4C";
-    /// <summary>"Segoe UI" when its files were found in the Windows fonts folder, otherwise QuestPDF's own Lato.</summary>
+    /// <summary>"Segoe UI" when its files were found in the Windows fonts folder, otherwise Arial from the system fonts.</summary>
     private static readonly string FontFamily;
 
     static PdfExporter()
     {
         QuestPDF.Settings.License = LicenseType.Community;
-        FontFamily = RegisterSegoeUi() ? "Segoe UI" : "Lato";
+
+        // QuestPDF adds its own Lato font to every text as a last fallback. Lato is a file next
+        // to the program, and the single-file SwissGrid.exe is published alone, so a missing
+        // fallback must not stop the export: the text simply uses the first font available.
+        QuestPDF.Settings.ThrowOnMissingFontFamilies = false;
+
+        if (RegisterSegoeUi())
+        {
+            FontFamily = "Segoe UI";
+        }
+        else
+        {
+            QuestPDF.Settings.UseSystemFonts = true;
+            FontFamily = "Arial";
+        }
     }
 
     /// <summary>
@@ -52,7 +66,7 @@ public static class PdfExporter
             }
             catch (IOException)
             {
-                // Font not readable: Lato is used instead.
+                // Font not readable: the system fonts are used instead.
             }
         }
 

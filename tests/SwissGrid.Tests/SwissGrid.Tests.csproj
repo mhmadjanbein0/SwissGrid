@@ -24,4 +24,9 @@
     <ProjectReference Include="..\..\src\SwissGrid.Infrastructure\SwissGrid.Infrastructure.csproj" />
   </ItemGroup>
 
+  <!-- The released SwissGrid.exe is published alone, without QuestPDF's Lato font file.
+       Removing that file here makes the PDF tests run in the same conditions. -->
+  <Target Name="RemoveQuestPdfDefaultFont" AfterTargets="Build">
+    <Delete Files="$(OutDir)questpdf_fonts_lato.br" />
+  </Target>
 </Project>
