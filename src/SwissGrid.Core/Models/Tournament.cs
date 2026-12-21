@@ -37,6 +37,7 @@ public class Tournament
         Status = TournamentStatus.Setup;
         Name = string.Empty;
         PlayoffWinnerId = null;
+        Info = TournamentInfo.Empty;
     }
 
     public Guid Id { get; }
@@ -48,6 +49,9 @@ public class Tournament
     public DateTime StartDate { get; private set; }
 
     public int NumberOfRounds { get; private set; }
+
+    /// <summary>Organizer, arbiters, time control and end date (information only).</summary>
+    public TournamentInfo Info { get; private set; }
 
     /// <summary>
     /// Small-tournament option. When true, two players may meet again (and a player may get
@@ -137,6 +141,42 @@ public class Tournament
     }
 
     /// <summary>
+    /// Changes the organizer, arbiters, time control and end date. Unlike the details above,
+    /// this is information only, so it can still be changed while the tournament is played.
+    /// </summary>
+    public void UpdateInfo(TournamentInfo info)
+    {
+        EnsureNotCompleted("The tournament information");
+        ArgumentNullException.ThrowIfNull(info);
+
+        if (info.EndDate != null && info.EndDate < StartDate)
+        {
+            throw new TournamentRuleException("The end date cannot be before the start date.");
+        }
+
+        Info = info;
+    }
+
+    /// <summary>
+    /// A new tournament in the Setup state with the same details, information and players
+    /// (without their results). Useful for a club that runs the same event every month.
+    /// </summary>
+    public Tournament CreateCopy(string name)
+    {
+        var copy = new Tournament(name, Location, StartDate, NumberOfRounds, AllowRematches)
+        {
+            Info = Info
+        };
+
+        foreach (Player p in _players)
+        {
+            copy.AddPlayer(p.FullName, p.Rating, p.Nationality, p.DateOfBirth, p.FideId, p.Title);
+        }
+
+        return copy;
+    }
+
+    /// <summary>
     /// Registers a new player and gives them the next free ID.
     /// During setup the player plays from round 1. After the start this is a LATE ENTRY:
     /// the player joins the next round to be generated and scores 0 for the rounds missed.
@@ -144,7 +184,7 @@ public class Tournament
     /// or the same FIDE ID.
     /// </summary>
     public Player AddPlayer(string fullName, int rating, string? nationality = null, DateTime? dateOfBirth = null,
-                            long? fideId = null)
+                            long? fideId = null, PlayerTitle title = PlayerTitle.None)
     {
         if (!CanAddPlayers)
         {
@@ -154,7 +194,7 @@ public class Tournament
         }
 
         int newId = _players.Count == 0 ? 1 : _players.Max(p => p.Id) + 1;
-        var player = new Player(newId, fullName, rating, nationality, dateOfBirth, fideId);
+        var player = new Player(newId, fullName, rating, nationality, dateOfBirth, fideId, title);
         EnsureNameIsUnique(player.FullName, ignorePlayerId: null);
         EnsureFideIdIsUnique(player.FideId, ignorePlayerId: null);
 
@@ -172,14 +212,14 @@ public class Tournament
     /// Allowed until the tournament is completed; it never changes past results.
     /// </summary>
     public void UpdatePlayer(int playerId, string fullName, int rating, string? nationality, DateTime? dateOfBirth,
-                             long? fideId = null)
+                             long? fideId = null, PlayerTitle title = PlayerTitle.None)
     {
         EnsureNotCompleted("Player information");
 
         Player player = GetPlayer(playerId);
         EnsureNameIsUnique((fullName ?? string.Empty).Trim(), ignorePlayerId: playerId);
         EnsureFideIdIsUnique(fideId, ignorePlayerId: playerId);
-        player.Update(fullName!, rating, nationality, dateOfBirth, fideId);
+        player.Update(fullName!, rating, nationality, dateOfBirth, fideId, title);
     }
 
     /// <summary>
@@ -518,10 +558,15 @@ public class Tournament
         IEnumerable<Player> players,
         IEnumerable<Round> rounds,
         int? playoffWinnerId = null,
-        bool allowRematches = false)
+        bool allowRematches = false,
+        TournamentInfo? info = null)
     {
         var tournament = new Tournament(id);
         tournament.UpdateDetails(name, location, startDate, numberOfRounds, allowRematches);
+        if (info != null)
+        {
+            tournament.UpdateInfo(info);
+        }
 
         foreach (Player player in players)
         {

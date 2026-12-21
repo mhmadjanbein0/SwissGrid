@@ -41,6 +41,14 @@ public class MainViewModel : ViewModelBase
             parameter => parameter is PageViewModel page && page.IsAvailable);
         SaveCommand = new RelayCommand(Save, () => Session.Current != null);
 
+        var export = new ExportService(session, dialogs);
+        ExportStandingsPdfCommand = new RelayCommand(export.StandingsPdf, () => export.CanExport);
+        ExportPairingsPdfCommand = new RelayCommand(export.PairingsPdf, () => export.CanExportPairings);
+        ExportCrosstablePdfCommand = new RelayCommand(export.CrosstablePdf, () => export.CanExportResults);
+        ExportExcelCommand = new RelayCommand(export.Excel, () => export.CanExport);
+        ExportTrfCommand = new RelayCommand(export.Trf, () => export.CanExport);
+        ExportJsonCommand = new RelayCommand(export.Json, () => export.CanExport);
+
         session.TournamentChanged += (_, _) => OnTournamentChanged();
         session.PropertyChanged += OnSessionPropertyChanged;
 
@@ -66,6 +74,22 @@ public class MainViewModel : ViewModelBase
     public ICommand NavigateCommand { get; }
 
     public ICommand SaveCommand { get; }
+
+    public ICommand ExportStandingsPdfCommand { get; }
+
+    public ICommand ExportPairingsPdfCommand { get; }
+
+    public ICommand ExportCrosstablePdfCommand { get; }
+
+    public ICommand ExportExcelCommand { get; }
+
+    public ICommand ExportTrfCommand { get; }
+
+    public ICommand ExportJsonCommand { get; }
+
+    public string HeaderTimeControl => Session.Current?.Info.TimeControl ?? string.Empty;
+
+    public bool HasHeaderTimeControl => !string.IsNullOrEmpty(HeaderTimeControl);
 
     public string HeaderTitle => Session.Current?.Name ?? AppBranding.Name;
 
@@ -94,7 +118,7 @@ public class MainViewModel : ViewModelBase
 
     public string StatusMessage => Session.StatusMessage;
 
-    public string DataFileText => Session.Repository.StorageLocation;
+    public string DataFileText => Session.Library.StorageLocation;
 
     public string DataFileName => System.IO.Path.GetFileName(DataFileText);
 
@@ -106,8 +130,8 @@ public class MainViewModel : ViewModelBase
             return;
         }
 
-        page.Refresh();
         CurrentPage = page;
+        page.Refresh(); // after IsCurrent is set: the Home page then reads the tournament folder again
     }
 
     /// <summary>
@@ -131,7 +155,7 @@ public class MainViewModel : ViewModelBase
         try
         {
             Session.Save();
-            Session.StatusMessage = $"Tournament saved at {DateTime.Now:HH:mm:ss} to {Session.Repository.StorageLocation}.";
+            Session.StatusMessage = $"Tournament saved at {DateTime.Now:HH:mm:ss}.";
         }
         catch (TournamentStorageException ex)
         {
@@ -150,6 +174,7 @@ public class MainViewModel : ViewModelBase
         if (!CurrentPage.IsAvailable)
         {
             CurrentPage = Pages[0];
+            CurrentPage.Refresh();
         }
 
         OnPropertyChanged(nameof(HeaderTitle));
@@ -159,6 +184,8 @@ public class MainViewModel : ViewModelBase
         OnPropertyChanged(nameof(HeaderDate));
         OnPropertyChanged(nameof(HeaderPlayers));
         OnPropertyChanged(nameof(HeaderRounds));
+        OnPropertyChanged(nameof(HeaderTimeControl));
+        OnPropertyChanged(nameof(HasHeaderTimeControl));
         OnPropertyChanged(nameof(HasTournament));
         OnPropertyChanged(nameof(HasNoTournament));
 

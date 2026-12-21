@@ -1,4 +1,5 @@
 using SwissGrid.Core.Models;
+using SwissGrid.Core.Ratings;
 
 namespace SwissGrid.Core.Standings;
 
@@ -19,8 +20,10 @@ public class StandingEntry
         int wins,
         int gamesPlayed,
         bool hadBye,
-        bool decidedByArbiter)
+        bool decidedByArbiter,
+        RatingResult? rating = null)
     {
+        Rating = rating ?? RatingResult.NoGames(player.Id);
         Rank = rank;
         IsTied = isTied;
         Player = player;
@@ -76,4 +79,17 @@ public class StandingEntry
 
     /// <summary>True for the player the arbiter chose when first place stayed shared.</summary>
     public bool DecidedByArbiter { get; }
+
+    /// <summary>Estimated rating change and performance (see <see cref="RatingCalculator"/>).</summary>
+    public RatingResult Rating { get; }
+
+    /// <summary>"+12.4", "-3", "0" or empty when there is no change to show.</summary>
+    public string RatingChangeText => Rating.Change switch
+    {
+        null => string.Empty,
+        > 0 => "+" + Rating.Change.Value.ToString("0.#"),
+        _ => Rating.Change.Value.ToString("0.#")
+    };
+
+    public string PerformanceText => Rating.Performance?.ToString() ?? string.Empty;
 }

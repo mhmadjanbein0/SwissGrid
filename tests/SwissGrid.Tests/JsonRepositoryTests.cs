@@ -118,7 +118,7 @@ public class JsonRepositoryTests : IDisposable
         CreateRepository().Save(CreateTournamentInProgress());
         string json = File.ReadAllText(_filePath);
 
-        Assert.Contains("\"SchemaVersion\": 2", json);
+        Assert.Contains($"\"SchemaVersion\": {JsonTournamentRepository.CurrentSchemaVersion}", json);
         Assert.Contains("\"Status\": \"InProgress\"", json);
         Assert.Contains("\"Result\": \"Bye\"", json);
         Assert.DoesNotContain("Buchholz", json);
@@ -176,7 +176,7 @@ public class JsonRepositoryTests : IDisposable
     public void FileFromANewerVersion_IsRejected()
     {
         CreateRepository().Save(CreateTournamentInProgress());
-        string json = File.ReadAllText(_filePath).Replace("\"SchemaVersion\": 2", "\"SchemaVersion\": 99");
+        string json = File.ReadAllText(_filePath).Replace($"\"SchemaVersion\": {JsonTournamentRepository.CurrentSchemaVersion}", "\"SchemaVersion\": 99");
         File.WriteAllText(_filePath, json);
 
         var ex = Assert.Throws<TournamentStorageException>(() => CreateRepository().Load());

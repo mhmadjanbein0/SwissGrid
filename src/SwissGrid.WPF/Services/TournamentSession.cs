@@ -8,33 +8,36 @@ using SwissGrid.WPF.ViewModels;
 namespace SwissGrid.WPF.Services;
 
 /// <summary>
-/// Holds the single tournament that is currently open in the application, together with
-/// the services that work on it (storage, workflow, standings). Every page view model
-/// receives the same session object, so all screens always show the same tournament.
+/// Holds the tournament that is currently open (one at a time) and the library where every
+/// tournament of the club is stored, together with the services that work on it. Every page
+/// view model receives the same session object, so all screens always show the same tournament.
 ///
 /// It raises <see cref="TournamentChanged"/> after every change so the screens refresh.
 /// </summary>
 public class TournamentSession : ViewModelBase
 {
-    private readonly Func<string, ITournamentRepository> _repositoryFactory;
+    private readonly Func<string, ITournamentRepository> _fileFactory;
+    private readonly AppSettings _settings;
     private Tournament? _current;
     private string _statusMessage = "Welcome.";
     private bool _hasUnsavedChanges;
 
     public TournamentSession(
-        ITournamentRepository repository,
-        Func<string, ITournamentRepository> repositoryFactory,
+        ITournamentLibrary library,
+        Func<string, ITournamentRepository> fileFactory,
+        AppSettings settings,
         TournamentService service,
         StandingsCalculator standings)
     {
-        Repository = repository;
-        _repositoryFactory = repositoryFactory;
+        Library = library;
+        _fileFactory = fileFactory;
+        _settings = settings;
         Service = service;
         Standings = standings;
     }
 
-    /// <summary>The main storage (default JSON file in the user's AppData folder).</summary>
-    public ITournamentRepository Repository { get; }
+    /// <summary>Every stored tournament (one JSON file each).</summary>
+    public ITournamentLibrary Library { get; }
 
     public TournamentService Service { get; }
 
@@ -68,7 +71,28 @@ public class TournamentSession : ViewModelBase
     {
         Current = tournament;
         HasUnsavedChanges = false;
+        _settings.LastTournamentId = tournament?.Id;
+        _settings.Save();
         NotifyTournamentChanged();
+    }
+
+    /// <summary>Opens the tournament used last time, if it is still in the library.</summary>
+    public void OpenLast()
+    {
+        Guid? id = _settings.LastTournamentId;
+        if (id == null || !Library.Contains(id.Value))
+        {
+            return;
+        }
+
+        try
+        {
+            Open(Library.Load(id.Value));
+        }
+        catch (TournamentStorageException)
+        {
+            // Damaged: it is shown in the list with its problem; nothing is opened.
+        }
     }
 
     public void MarkChanged()
@@ -81,7 +105,7 @@ public class TournamentSession : ViewModelBase
         TournamentChanged?.Invoke(this, EventArgs.Empty);
     }
 
-    /// <summary>Saves the open tournament to the main JSON file.</summary>
+    /// <summary>Saves the open tournament in the library.</summary>
     /// <exception cref="TournamentStorageException">Saving failed.</exception>
     public void Save()
     {
@@ -90,15 +114,9 @@ public class TournamentSession : ViewModelBase
             throw new TournamentStorageException("There is no tournament to save.");
         }
 
-        Repository.Save(Current);
+        Library.Save(Current);
         HasUnsavedChanges = false;
     }
-
-    /// <summary>Loads the tournament saved in the main JSON file.</summary>
-    public Tournament LoadSaved() => Repository.Load();
-
-    /// <summary>Reads a tournament from any JSON file chosen by the user.</summary>
-    public Tournament ImportFrom(string filePath) => _repositoryFactory(filePath).Load();
 
     /// <summary>Writes a copy of the open tournament to a JSON file chosen by the user.</summary>
     public void ExportTo(string filePath)
@@ -108,6 +126,9 @@ public class TournamentSession : ViewModelBase
             throw new TournamentStorageException("There is no tournament to export.");
         }
 
-        _repositoryFactory(filePath).Save(Current);
+        _fileFactory(filePath).Save(Current);
     }
+
+    /// <summary>Writes a stored tournament (not necessarily the open one) to a JSON file.</summary>
+    public void ExportTo(Guid id, string filePath) => _fileFactory(filePath).Save(Library.Load(id));
 }

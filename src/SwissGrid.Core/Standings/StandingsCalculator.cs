@@ -1,4 +1,5 @@
 using SwissGrid.Core.Models;
+using SwissGrid.Core.Ratings;
 
 namespace SwissGrid.Core.Standings;
 
@@ -24,6 +25,7 @@ public class StandingsCalculator
     public IReadOnlyList<StandingEntry> Calculate(Tournament tournament)
     {
         List<Row> rows = BuildRows(tournament);
+        IReadOnlyDictionary<int, RatingResult> ratings = RatingCalculator.Calculate(tournament);
 
         // Rank by the full tie-break key (before the arbiter decision).
         var standings = new List<StandingEntry>();
@@ -55,7 +57,8 @@ public class StandingsCalculator
             standings.Add(new StandingEntry(
                 rank, isTied, row.Participant.Player, row.Participant.Points,
                 row.BuchholzCut1, row.Buchholz, row.SonnebornBerger, row.DirectEncounter,
-                row.Participant.Wins, row.Participant.PlayedGames.Count, row.Participant.HasReceivedBye, decided));
+                row.Participant.Wins, row.Participant.PlayedGames.Count, row.Participant.HasReceivedBye, decided,
+                ratings[row.Id]));
         }
 
         return standings;

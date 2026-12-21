@@ -1,3 +1,4 @@
+using SwissGrid.Core.Enums;
 using SwissGrid.Core.Exceptions;
 
 namespace SwissGrid.Core.Models;
@@ -20,7 +21,7 @@ public class Player
     public const long MaxFideId = 9_999_999_999;
 
     public Player(int id, string fullName, int rating, string? nationality = null, DateTime? dateOfBirth = null,
-                  long? fideId = null)
+                  long? fideId = null, PlayerTitle title = PlayerTitle.None)
     {
         if (id <= 0)
         {
@@ -28,7 +29,7 @@ public class Player
         }
 
         Id = id;
-        Update(fullName, rating, nationality, dateOfBirth, fideId);
+        Update(fullName, rating, nationality, dateOfBirth, fideId, title);
     }
 
     /// <summary>Unique number of the player inside the tournament (1, 2, 3, ...).</summary>
@@ -45,6 +46,14 @@ public class Player
 
     /// <summary>The player's FIDE ID, or null when the player has none (optional).</summary>
     public long? FideId { get; private set; }
+
+    /// <summary>FIDE title (GM, IM, FM...). None for most club players.</summary>
+    public PlayerTitle Title { get; private set; }
+
+    public bool HasTitle => Title != PlayerTitle.None;
+
+    /// <summary>The name with the title in front, e.g. "GM Magnus Carlsen".</summary>
+    public string DisplayName => HasTitle ? $"{Title} {FullName}" : FullName;
 
     /// <summary>
     /// First round the player takes part in. 1 for normal entries; a late entry joins
@@ -90,7 +99,8 @@ public class Player
     /// <summary>
     /// Changes the player's information after validating every value.
     /// </summary>
-    public void Update(string fullName, int rating, string? nationality, DateTime? dateOfBirth, long? fideId = null)
+    public void Update(string fullName, int rating, string? nationality, DateTime? dateOfBirth, long? fideId = null,
+                       PlayerTitle title = PlayerTitle.None)
     {
         string cleanName = (fullName ?? string.Empty).Trim();
         string? cleanNationality = string.IsNullOrWhiteSpace(nationality) ? null : nationality.Trim();
@@ -100,7 +110,12 @@ public class Player
         ValidateNationality(cleanNationality);
         ValidateDateOfBirth(dateOfBirth);
         ValidateFideId(fideId);
+        if (!Enum.IsDefined(title))
+        {
+            throw new TournamentRuleException("The title is not valid.");
+        }
 
+        Title = title;
         FideId = fideId;
         FullName = cleanName;
         Rating = rating;
@@ -113,15 +128,16 @@ public class Player
     /// information. Used by the storage layer; <see cref="Tournament.Restore"/> checks it again.
     /// </summary>
     public static Player Restore(int id, string fullName, int rating, string? nationality, DateTime? dateOfBirth,
-                                 long? fideId, int joinedRound, int? withdrawnAfterRound)
+                                 long? fideId, int joinedRound, int? withdrawnAfterRound,
+                                 PlayerTitle title = PlayerTitle.None)
     {
-        var player = new Player(id, fullName, rating, nationality, dateOfBirth, fideId);
+        var player = new Player(id, fullName, rating, nationality, dateOfBirth, fideId, title);
         player.SetJoinedRound(joinedRound);
         player.SetWithdrawnAfterRound(withdrawnAfterRound);
         return player;
     }
 
-    public override string ToString() => $"{FullName} ({Rating})";
+    public override string ToString() => $"{DisplayName} ({Rating})";
 
     private static void ValidateName(string name)
     {

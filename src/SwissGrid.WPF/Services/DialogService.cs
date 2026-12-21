@@ -27,14 +27,25 @@ public class DialogService : IDialogService
         MessageBox.Show(Owner(), message, title, MessageBoxButton.OK, MessageBoxImage.Information);
     }
 
-    public string? AskSaveJsonPath(string suggestedFileName)
+    public bool? AskYesNoCancel(string message, string title)
+    {
+        return MessageBox.Show(Owner(), message, title, MessageBoxButton.YesNoCancel, MessageBoxImage.Question,
+                MessageBoxResult.Cancel) switch
+        {
+            MessageBoxResult.Yes => true,
+            MessageBoxResult.No => false,
+            _ => null
+        };
+    }
+
+    public string? AskSavePath(string title, ExportFormat format, string suggestedName)
     {
         var dialog = new SaveFileDialog
         {
-            Title = "Export tournament",
-            Filter = JsonFilter,
-            FileName = suggestedFileName,
-            DefaultExt = ".json",
+            Title = title,
+            Filter = format.Filter,
+            FileName = suggestedName + format.Extension,
+            DefaultExt = format.Extension,
             AddExtension = true
         };
 

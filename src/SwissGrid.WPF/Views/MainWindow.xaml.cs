@@ -39,6 +39,18 @@ public partial class MainWindow : Window
         WindowState = WindowState.Maximized;
     }
 
+    /// <summary>Opens the export menu under the Export button (a left click, not only a right click).</summary>
+    private void OnExportClick(object sender, RoutedEventArgs e)
+    {
+        if (ExportButton.ContextMenu is { } menu)
+        {
+            menu.DataContext = DataContext;
+            menu.PlacementTarget = ExportButton;
+            menu.Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom;
+            menu.IsOpen = true;
+        }
+    }
+
     /// <summary>
     /// View-specific behaviour only: ask the view model whether the window may close.
     /// </summary>

@@ -23,8 +23,9 @@ flowchart LR
 |---|---|---|---|
 | Models / Domain | `Core/Models`, `Core/Enums`, `Core/Exceptions` | Tournament, players, rounds, matches and results. Protects its own state and rules. | Know about WPF, files or JSON |
 | Business logic | `Core/Pairing`, `Core/Standings`, `Core/Statistics`, `Core/Services` | Swiss pairing, colour allocation, scoring, the five tie-breaks (`TieBreaks`), tournament statistics, round generation | Know about WPF or storage |
-| Storage contract | `Core/Interfaces/ITournamentRepository` | A small save/load contract | Depend on any implementation |
-| Storage | `Infrastructure/Persistence` | Mapping to DTOs, JSON with `System.Text.Json`, safe writes, validation on load | Contain tournament rules (it calls `Tournament.Restore`) |
+| Storage contract | `Core/Interfaces/ITournamentLibrary`, `ITournamentRepository` | Contracts for the list of stored tournaments and for one tournament file | Depend on any implementation |
+| Storage | `Infrastructure/Persistence` | Mapping to DTOs, JSON with `System.Text.Json`, one file per tournament (`JsonTournamentLibrary`), safe writes, validation on load | Contain tournament rules (it calls `Tournament.Restore`) |
+| Export | `Infrastructure/Export` | PDF (`PdfExporter`), Excel (`ExcelExporter`), FIDE TRF (`TrfExporter`) files built from the tournament and its standings | Change the tournament |
 | ViewModels | `WPF/ViewModels`, `WPF/Services` | Screen state, commands, navigation, confirmations, auto-save, printing (`PrintService`), name and logo (`AppBranding`) | Contain pairing or scoring algorithms |
 | Views | `WPF/Views`, `WPF/Resources`, `WPF/Assets` | XAML layout, one shared style sheet (`Styles.xaml`), the logo | Contain business logic (code-behind is only `InitializeComponent`, plus the window-closing hook and the keyboard shortcuts of the results table) |
 
@@ -32,8 +33,9 @@ flowchart LR
 that SDK builds .NET 8 projects. Core and Infrastructure target plain `net8.0`, so the
 business logic and the tests do not depend on Windows.
 
-**Packages.** The application uses no third-party packages. It uses `System.Text.Json`,
-which is part of .NET. The test project uses xUnit, `xunit.runner.visualstudio` and
+**Packages.** Storage uses `System.Text.Json`, which is part of .NET. Since 2.2 the
+exports use two packages in Infrastructure: `QuestPDF` (PDF, Community license) and
+`ClosedXML` (Excel, MIT). The test project uses xUnit, `xunit.runner.visualstudio` and
 `Microsoft.NET.Test.Sdk`.
 
 ## 2. Composition root
@@ -41,23 +43,21 @@ which is part of .NET. The test project uses xUnit, `xunit.runner.visualstudio` 
 `App.OnStartup` (`WPF/App.xaml.cs`) is the only place that chooses the concrete classes:
 
 ```csharp
-// "SwissGrid.exe --data <file>" opens another data file; otherwise the default one is used,
-// and a file saved by version 1 is copied over on the first start.
-string dataFile = GetDataFileArgument(e.Args) ?? JsonTournamentRepository.DefaultFilePath;
-if (dataFile == JsonTournamentRepository.DefaultFilePath)
-{
-    JsonTournamentRepository.TryImportLegacyFile(dataFile, JsonTournamentRepository.LegacyFilePath);
-}
+// One JSON file per tournament in %LOCALAPPDATA%\SwissGrid\Tournaments.
+// "SwissGrid.exe --data <folder>" uses another folder; otherwise the tournament saved by
+// 2.1 (and by version 1) is copied into the library on the first start.
+var library = new JsonTournamentLibrary(libraryFolder, SendToRecycleBin);
+library.ImportOldFiles(JsonTournamentRepository.DefaultFilePath, JsonTournamentRepository.LegacyFilePath);
 
-ITournamentRepository repository = new JsonTournamentRepository(dataFile);
 PairingStrategy pairingStrategy = new SwissPairingStrategy();
 var tournamentService = new TournamentService(pairingStrategy);
-var session = new TournamentSession(repository, path => new JsonTournamentRepository(path),
+var session = new TournamentSession(library, path => new JsonTournamentRepository(path), settings,
                                     tournamentService, new StandingsCalculator());
+session.OpenLast();
 var mainViewModel = new MainViewModel(session, new DialogService());
 ```
 
-To replace JSON with SQL later, you would write `SqlTournamentRepository : ITournamentRepository`
+To replace JSON with SQL later, you would write `SqlTournamentLibrary : ITournamentLibrary`
 and change one line here. The tournament rules would not change.
 
 ## 3. MVVM structure
@@ -202,9 +202,10 @@ Version 2 changed decisions 1, 5 and 8 of version 1 and added decisions 9 to 14.
    bye per player) could not hold for every round.
 7. **Auto-save after each change**, plus an explicit Save button. If a save fails, the window
    asks for confirmation before closing.
-8. **Data location:** `%LOCALAPPDATA%\SwissGrid\tournament.json`, a folder of the current
-   user that is always writable. The version-1 file is copied there once, and `--data <file>`
-   opens another file.
+8. **Data location:** `%LOCALAPPDATA%\SwissGrid\Tournaments`, one `{id}.json` file per
+   tournament, in a folder of the current user that is always writable. The file of 2.1 (and
+   of version 1) is copied in once; `--data <folder>` uses another folder. One tournament is
+   open at a time; a deleted tournament goes to the Windows Recycle Bin.
 9. **Swiss only, local tournaments.** SwissGrid targets club, school and university events
    of about 20–30 players. Other pairing systems are out of scope on purpose.
 10. **Fixed tie-break chain:** Buchholz Cut-1 → Buchholz → Sonneborn-Berger → Direct
@@ -218,4 +219,9 @@ Version 2 changed decisions 1, 5 and 8 of version 1 and added decisions 9 to 14.
     games (their opponents' tie-breaks depend on them); only a late entry who was never
     paired can be deleted.
 14. **No database yet.** JSON is kept for version 2; SQL can replace it later behind
-    `ITournamentRepository` without changing the rules.
+    `ITournamentLibrary` without changing the rules.
+15. **Rating change is an estimate** (`Core/Ratings/RatingCalculator`): FIDE expected-score
+    table with the 400-point limit, K = 40/20/10; unrated players and unplayed games are
+    not rated.
+16. **Colour rule:** two players who both absolutely need the same colour are not paired
+    together unless no other pairing of the round exists.

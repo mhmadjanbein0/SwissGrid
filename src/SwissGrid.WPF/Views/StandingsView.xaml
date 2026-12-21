@@ -33,17 +33,19 @@
                 </DataGrid.RowStyle>
                 <DataGrid.Columns>
                     <DataGridTextColumn Header="Rk." Binding="{Binding RankText, Mode=OneWay}" Width="50" ElementStyle="{StaticResource BoldCenterCell}" />
-                    <DataGridTextColumn Header="Name" Binding="{Binding Player.FullName, Mode=OneWay}" Width="*" MinWidth="190" />
-                    <DataGridTextColumn Header="FIDE ID" Binding="{Binding Player.FideId, Mode=OneWay}" Width="90" />
-                    <DataGridTextColumn Header="Rtg" Binding="{Binding Player.Rating, Mode=OneWay, StringFormat={}{0:0;-0;–}}" Width="65" ElementStyle="{StaticResource MutedCenterCell}" />
+                    <DataGridTextColumn Header="Name" Binding="{Binding Player.DisplayName, Mode=OneWay}" Width="*" MinWidth="160" />
+                    <DataGridTextColumn Header="FIDE ID" Binding="{Binding Player.FideId, Mode=OneWay}" Width="85" />
+                    <DataGridTextColumn Header="Rtg" Binding="{Binding Player.Rating, Mode=OneWay, StringFormat={}{0:0;-0;–}}" Width="58" ElementStyle="{StaticResource MutedCenterCell}" />
                     <DataGridTextColumn Header="Pts" Binding="{Binding Points, Mode=OneWay, StringFormat={}{0:0.#}}" Width="50" ElementStyle="{StaticResource BoldCenterCell}" />
-                    <DataGridTextColumn Binding="{Binding BuchholzCut1, Mode=OneWay, StringFormat={}{0:0.#}}" Width="70" ElementStyle="{StaticResource CenterCell}"><DataGridTextColumn.Header><TextBlock Text="BH-C1" ToolTip="Tie-break 1: Buchholz Cut-1 (Buchholz without the weakest opponent)" /></DataGridTextColumn.Header></DataGridTextColumn>
+                    <DataGridTextColumn Binding="{Binding BuchholzCut1, Mode=OneWay, StringFormat={}{0:0.#}}" Width="64" ElementStyle="{StaticResource CenterCell}"><DataGridTextColumn.Header><TextBlock Text="BH-C1" ToolTip="Tie-break 1: Buchholz Cut-1 (Buchholz without the weakest opponent)" /></DataGridTextColumn.Header></DataGridTextColumn>
                     <DataGridTextColumn Binding="{Binding Buchholz, Mode=OneWay, StringFormat={}{0:0.#}}" Width="60" ElementStyle="{StaticResource CenterCell}"><DataGridTextColumn.Header><TextBlock Text="BH" ToolTip="Tie-break 2: Buchholz (sum of the opponents' scores)" /></DataGridTextColumn.Header></DataGridTextColumn>
                     <DataGridTextColumn Binding="{Binding SonnebornBerger, Mode=OneWay, StringFormat={}{0:0.##}}" Width="60" ElementStyle="{StaticResource CenterCell}"><DataGridTextColumn.Header><TextBlock Text="SB" ToolTip="Tie-break 3: Sonneborn-Berger" /></DataGridTextColumn.Header></DataGridTextColumn>
                     <DataGridTextColumn Binding="{Binding DirectEncounterText, Mode=OneWay}" Width="55" ElementStyle="{StaticResource CenterCell}"><DataGridTextColumn.Header><TextBlock Text="DE" ToolTip="Tie-break 4: direct encounter between the tied players" /></DataGridTextColumn.Header></DataGridTextColumn>
-                    <DataGridTextColumn Binding="{Binding Wins, Mode=OneWay}" Width="66" ElementStyle="{StaticResource CenterCell}"><DataGridTextColumn.Header><TextBlock Text="Wins" ToolTip="Tie-break 5: games won over the board" /></DataGridTextColumn.Header></DataGridTextColumn>
-                    <DataGridTextColumn Header="Games" Binding="{Binding GamesPlayed, Mode=OneWay}" Width="68" ElementStyle="{StaticResource MutedCenterCell}" />
-                    <DataGridTextColumn Header="Bye" Binding="{Binding HadBye, Mode=OneWay, Converter={StaticResource BoolToText}, ConverterParameter=Yes}" Width="52" ElementStyle="{StaticResource MutedCenterCell}" />
+                    <DataGridTextColumn Binding="{Binding Wins, Mode=OneWay}" Width="54" ElementStyle="{StaticResource CenterCell}"><DataGridTextColumn.Header><TextBlock Text="Wins" ToolTip="Tie-break 5: games won over the board" /></DataGridTextColumn.Header></DataGridTextColumn>
+                    <DataGridTextColumn Binding="{Binding RatingChangeText, Mode=OneWay}" Width="58" ElementStyle="{StaticResource BoldCenterCell}"><DataGridTextColumn.Header><TextBlock Text="+/-" ToolTip="Estimated rating change (FIDE method). The official change is calculated by FIDE or the federation." /></DataGridTextColumn.Header></DataGridTextColumn>
+                    <DataGridTextColumn Binding="{Binding PerformanceText, Mode=OneWay}" Width="56" ElementStyle="{StaticResource CenterCell}"><DataGridTextColumn.Header><TextBlock Text="Perf." ToolTip="Performance rating: the rating that matches the score against these opponents." /></DataGridTextColumn.Header></DataGridTextColumn>
+                    <DataGridTextColumn Header="Games" Binding="{Binding GamesPlayed, Mode=OneWay}" Width="58" ElementStyle="{StaticResource MutedCenterCell}" />
+                    <DataGridTextColumn Header="Bye" Binding="{Binding HadBye, Mode=OneWay, Converter={StaticResource BoolToText}, ConverterParameter=Yes}" Width="46" ElementStyle="{StaticResource MutedCenterCell}" />
                 </DataGrid.Columns>
             </DataGrid>
         </Border>

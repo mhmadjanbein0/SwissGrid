@@ -64,7 +64,11 @@ public class SwissPairingStrategy : PairingStrategy
             }
             else
             {
-                List<BoardPairing>? boards = TryPairing(ranked, needsBye ? byeCandidates : null, rematchBudget: 0);
+                // FIDE C.04: two players who both absolutely need the same colour should not
+                // meet. Try without such games first; allow them only if nothing else works.
+                List<BoardPairing>? boards =
+                    TryPairingWithinLimit(ranked, needsBye ? byeCandidates : null, avoidColorClash: true) ??
+                    TryPairing(ranked, needsBye ? byeCandidates : null, rematchBudget: 0, avoidColorClash: false);
                 if (boards != null)
                 {
                     return PairingResult.Success(boards);
@@ -101,7 +105,7 @@ public class SwissPairingStrategy : PairingStrategy
         {
             try
             {
-                List<BoardPairing>? boards = TryPairing(ranked, needsBye ? byeCandidates : null, budget);
+                List<BoardPairing>? boards = TryPairing(ranked, needsBye ? byeCandidates : null, budget, avoidColorClash: false);
                 if (boards != null)
                 {
                     return PairingResult.Success(boards);
@@ -116,17 +120,35 @@ public class SwissPairingStrategy : PairingStrategy
         return PairingResult.Failure(failure);
     }
 
+    /// <summary>The colour-strict first try: taking too long only means "use the normal search".</summary>
+    private static List<BoardPairing>? TryPairingWithinLimit(
+        List<TournamentParticipant> ranked, List<TournamentParticipant>? byeCandidates, bool avoidColorClash)
+    {
+        try
+        {
+            return TryPairing(ranked, byeCandidates, rematchBudget: 0, avoidColorClash);
+        }
+        catch (SearchLimitReachedException)
+        {
+            return null;
+        }
+    }
+
     /// <summary>
-    /// Pairs the players with at most <paramref name="rematchBudget"/> rematches.
+    /// Pairs the players with at most <paramref name="rematchBudget"/> rematches. With
+    /// <paramref name="avoidColorClash"/>, two players who both absolutely need the same colour
+    /// are never paired (one of them would reach a colour difference of 3, or a third game in a row
+    /// with the same colour).
     /// With <paramref name="byeCandidates"/>, each candidate is tried for the bye in order.
     /// Returns null when impossible.
     /// </summary>
     private static List<BoardPairing>? TryPairing(
         List<TournamentParticipant> ranked,
         List<TournamentParticipant>? byeCandidates,
-        int rematchBudget)
+        int rematchBudget,
+        bool avoidColorClash)
     {
-        var search = new PairingSearch(rematchBudget);
+        var search = new PairingSearch(rematchBudget, avoidColorClash);
 
         if (byeCandidates == null)
         {
@@ -190,11 +212,13 @@ public class SwissPairingStrategy : PairingStrategy
     private sealed class PairingSearch
     {
         private readonly int _rematchBudget;
+        private readonly bool _avoidColorClash;
         private int _steps;
 
-        public PairingSearch(int rematchBudget)
+        public PairingSearch(int rematchBudget, bool avoidColorClash)
         {
             _rematchBudget = rematchBudget;
+            _avoidColorClash = avoidColorClash;
         }
 
         /// <summary>
@@ -234,6 +258,11 @@ public class SwissPairingStrategy : PairingStrategy
 
             foreach (TournamentParticipant opponent in OrderCandidates(top, unpaired, rematchesLeft > 0))
             {
+                if (_avoidColorClash && ColorAllocator.GetConflictLevel(top, opponent) == (int)PreferenceStrength.Absolute)
+                {
+                    continue;
+                }
+
                 bool isRematch = top.HasPlayed(opponent.PlayerId);
                 result.Add((top, opponent));
 

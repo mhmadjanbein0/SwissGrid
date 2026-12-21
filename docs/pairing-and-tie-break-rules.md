@@ -80,6 +80,9 @@ In round 1 everyone has 0 points, so this is simply rating order.
      (section 3.9) the no-rematch rule is never relaxed.
    - Inside (a), and as a secondary key in (b), opponents whose **colour wishes clash less**
      with T's come first (see 3.4). The sort is stable, so equal clashes keep the order above.
+   - **Absolute colour clash (SwissGrid 2.2, FIDE C.04):** two players who both *absolutely*
+     need the same colour are not paired together. The whole search is first run with this
+     rule; only if it finds no pairing is it run again without it.
 3. Pair T with the first candidate and **recursively** pair the remaining players.
    If that fails, undo the choice and try T's next candidate (**backtracking**).
 4. If no candidate of T works, report failure upwards (or to the user).
@@ -189,9 +192,10 @@ meets the same opponent a third time.
 - This is not the FIDE Dutch system. There are no formal "upfloater/downfloater" history
   rules, no exchange limits, and so on. Score groups, rematches, byes and colours are
   handled as described above.
-- Colour rules are **preferences**. If keeping the score groups requires it, a player may
-  receive the same colour three times. The tests check that, in normal tournaments, the
-  colour difference stays within ±2.
+- Apart from the absolute-clash rule above, colour rules are **preferences**. Only when no
+  other pairing exists can a player receive the same colour three times. A stress test
+  (200 random tournaments of 8–50 players, 5–9 rounds) checks that the colour difference
+  stays within ±2.
 - Near the end of a tournament with few players, there may be **no valid pairing** without
   a rematch. For example, after three rounds in which {P1,P2,P3} met only {P4,P5,P6}, the
   remaining games form two triangles and cannot be paired. Without the "Allow rematches"

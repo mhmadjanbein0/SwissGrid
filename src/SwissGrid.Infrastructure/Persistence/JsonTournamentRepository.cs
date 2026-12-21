@@ -18,9 +18,10 @@ public class JsonTournamentRepository : ITournamentRepository
     /// <summary>
     /// Version of the JSON format written by this program.
     /// 1 = version 1 of the program. 2 = SwissGrid: FIDE ID, late entries, withdrawals,
-    /// forfeit results and the arbiter's play-off decision. Format-1 files are still read.
+    /// forfeit results and the arbiter's play-off decision. 3 = SwissGrid 2.2: organizer,
+    /// arbiters, time control, end date and player titles. Older files are still read.
     /// </summary>
-    public const int CurrentSchemaVersion = 2;
+    public const int CurrentSchemaVersion = 3;
 
     public const string ApplicationName = "SwissGrid";
 
@@ -135,7 +136,14 @@ public class JsonTournamentRepository : ITournamentRepository
         }
     }
 
-    public Tournament Load()
+    public Tournament Load() => TournamentMapper.FromDto(ReadFile().Tournament!);
+
+    /// <summary>
+    /// Reads and checks the file without building the tournament (the library uses it to get
+    /// the save time, and to import a file as a copy).
+    /// </summary>
+    /// <exception cref="TournamentStorageException">The file is missing, damaged or too new.</exception>
+    public TournamentFileDto ReadFile()
     {
         if (!File.Exists(_filePath))
         {
@@ -186,7 +194,7 @@ public class JsonTournamentRepository : ITournamentRepository
             throw new TournamentStorageException($"The file \"{_filePath}\" does not contain a tournament.");
         }
 
-        return TournamentMapper.FromDto(file.Tournament);
+        return file;
     }
 
     private static void TryDelete(string path)

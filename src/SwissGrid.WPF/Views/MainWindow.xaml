@@ -118,6 +118,27 @@
         <DockPanel>
             <Border DockPanel.Dock="Top" Background="White" BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,0,0,1" Padding="32,14">
                 <DockPanel>
+                    <!-- Export: one button with a menu, instead of one button per format -->
+                    <Button x:Name="ExportButton" DockPanel.Dock="Right" Style="{StaticResource SecondaryButton}" Margin="12,0,0,0"
+                            VerticalAlignment="Center" Click="OnExportClick"
+                            Visibility="{Binding HasTournament, Converter={StaticResource BoolToVisibility}}">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="&#xEDE1;" FontFamily="{StaticResource IconFont}" VerticalAlignment="Center" Margin="0,0,8,0" />
+                            <TextBlock Text="Export" />
+                            <TextBlock Text="&#xE70D;" FontFamily="{StaticResource IconFont}" FontSize="9" VerticalAlignment="Center" Margin="8,1,0,0" />
+                        </StackPanel>
+                        <Button.ContextMenu>
+                            <ContextMenu>
+                                <MenuItem Header="Standings (PDF)" Command="{Binding ExportStandingsPdfCommand}" />
+                                <MenuItem Header="Pairings of the current round (PDF)" Command="{Binding ExportPairingsPdfCommand}" />
+                                <MenuItem Header="Crosstable (PDF)" Command="{Binding ExportCrosstablePdfCommand}" />
+                                <Separator />
+                                <MenuItem Header="Whole tournament (Excel)" Command="{Binding ExportExcelCommand}" />
+                                <MenuItem Header="FIDE report (TRF)" Command="{Binding ExportTrfCommand}" />
+                                <MenuItem Header="SwissGrid file (JSON)" Command="{Binding ExportJsonCommand}" />
+                            </ContextMenu>
+                        </Button.ContextMenu>
+                    </Button>
                     <Border DockPanel.Dock="Right" Style="{StaticResource Chip}" VerticalAlignment="Center"
                             Visibility="{Binding HasTournament, Converter={StaticResource BoolToVisibility}}">
                         <TextBlock Text="{Binding HeaderStatus}" FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource AccentDarkBrush}" />
@@ -135,6 +156,10 @@
                             <TextBlock Text="{Binding HeaderPlayers}" Style="{StaticResource MetaText}" />
                             <TextBlock Text="&#xE8FD;" Style="{StaticResource MetaIcon}" />
                             <TextBlock Text="{Binding HeaderRounds}" Style="{StaticResource MetaText}" />
+                            <StackPanel Orientation="Horizontal" Visibility="{Binding HasHeaderTimeControl, Converter={StaticResource BoolToVisibility}}">
+                                <TextBlock Text="&#xE916;" Style="{StaticResource MetaIcon}" />
+                                <TextBlock Text="{Binding HeaderTimeControl}" Style="{StaticResource MetaText}" />
+                            </StackPanel>
                         </WrapPanel>
                     </StackPanel>
                 </DockPanel>

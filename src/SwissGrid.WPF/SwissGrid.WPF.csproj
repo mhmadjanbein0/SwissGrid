@@ -13,7 +13,7 @@
     <Product>SwissGrid</Product>
     <Title>SwissGrid</Title>
     <Description>Swiss-system manager for local chess tournaments</Description>
-    <Version>2.1.0</Version>
+    <Version>2.2.0</Version>
   </PropertyGroup>
 
   <!-- Logo: put swissgrid.ico (16-256 px) and swissgrid.png (512x512) in the Assets folder. -->

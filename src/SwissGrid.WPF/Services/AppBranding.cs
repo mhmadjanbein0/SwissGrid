@@ -33,7 +33,31 @@ public static class AppBranding
 
     public static ImageSource? Logo { get; } = TryLoad("Assets/swissgrid.png");
 
-    public static ImageSource? WindowIcon { get; } = TryLoad("Assets/swissgrid.ico") ?? Logo;
+    /// <summary>
+    /// Loaded as a BitmapFrame (not a BitmapImage) so that every size inside the .ico is kept and
+    /// Windows uses the 16/24/32 px knight in the title bar and taskbar instead of shrinking the 256 px logo.
+    /// </summary>
+    public static ImageSource? WindowIcon { get; } = TryLoadIcon("Assets/swissgrid.ico") ?? Logo;
+
+    private static ImageSource? TryLoadIcon(string path)
+    {
+        try
+        {
+            var uri = new Uri($"pack://application:,,,/{path}", UriKind.Absolute);
+            if (Application.GetResourceStream(uri) == null)
+            {
+                return null;
+            }
+
+            BitmapFrame frame = BitmapFrame.Create(uri, BitmapCreateOptions.None, BitmapCacheOption.OnLoad);
+            frame.Freeze();
+            return frame;
+        }
+        catch (Exception ex) when (ex is IOException or NotSupportedException or InvalidOperationException)
+        {
+            return null;
+        }
+    }
 
     public static bool HasLogo => Logo != null;
 

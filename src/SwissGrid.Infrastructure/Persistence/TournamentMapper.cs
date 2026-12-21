@@ -22,6 +22,11 @@ public static class TournamentMapper
             NumberOfRounds = tournament.NumberOfRounds,
             AllowRematches = tournament.AllowRematches,
             Status = tournament.Status,
+            Organizer = tournament.Info.Organizer,
+            ChiefArbiter = tournament.Info.ChiefArbiter,
+            DeputyArbiter = tournament.Info.DeputyArbiter,
+            TimeControl = tournament.Info.TimeControl,
+            EndDate = tournament.Info.EndDate,
             Players = tournament.Players.Select(p => new PlayerDto
             {
                 Id = p.Id,
@@ -30,6 +35,7 @@ public static class TournamentMapper
                 Nationality = p.Nationality,
                 DateOfBirth = p.DateOfBirth,
                 FideId = p.FideId,
+                Title = p.Title,
                 JoinedRound = p.JoinedRound,
                 WithdrawnAfterRound = p.WithdrawnAfterRound
             }).ToList(),
@@ -54,7 +60,13 @@ public static class TournamentMapper
     /// Rebuilds and validates a tournament.
     /// </summary>
     /// <exception cref="TournamentStorageException">The data is incomplete or breaks a rule.</exception>
-    public static Tournament FromDto(TournamentDto dto)
+    public static Tournament FromDto(TournamentDto dto) => FromDto(dto, dto.Id, dto.Name);
+
+    /// <summary>
+    /// Same as <see cref="FromDto(TournamentDto)"/>, with another ID and name: used to import a
+    /// tournament as a copy when the library already holds one with the same ID.
+    /// </summary>
+    public static Tournament FromDto(TournamentDto dto, Guid id, string? name)
     {
         try
         {
@@ -71,9 +83,12 @@ public static class TournamentMapper
             List<Player> players = dto.Players.Select(ToPlayer).ToList();
             List<Round> rounds = (dto.Rounds ?? new List<RoundDto>()).Select(ToRound).ToList();
 
+            var info = TournamentInfo.Create(dto.Organizer, dto.ChiefArbiter, dto.DeputyArbiter, dto.TimeControl,
+                dto.EndDate);
+
             return Tournament.Restore(
-                dto.Id,
-                dto.Name ?? string.Empty,
+                id,
+                name ?? string.Empty,
                 dto.Location,
                 dto.StartDate,
                 dto.NumberOfRounds,
@@ -81,7 +96,8 @@ public static class TournamentMapper
                 players,
                 rounds,
                 dto.PlayoffWinnerId,
-                dto.AllowRematches);
+                dto.AllowRematches,
+                info);
         }
         catch (TournamentRuleException ex)
         {
@@ -96,9 +112,14 @@ public static class TournamentMapper
             throw new TournamentRuleException("A player entry is empty.");
         }
 
-        // Format-1 files have no FIDE ID, late entries or withdrawals: the defaults apply.
+        if (!Enum.IsDefined(dto.Title))
+        {
+            throw new TournamentRuleException($"Player {dto.Id}: unknown title.");
+        }
+
+        // Older files have no FIDE ID, late entries, withdrawals or title: the defaults apply.
         return Player.Restore(dto.Id, dto.FullName ?? string.Empty, dto.Rating, dto.Nationality, dto.DateOfBirth,
-            dto.FideId, dto.JoinedRound ?? 1, dto.WithdrawnAfterRound);
+            dto.FideId, dto.JoinedRound ?? 1, dto.WithdrawnAfterRound, dto.Title);
     }
 
     private static Round ToRound(RoundDto? dto)

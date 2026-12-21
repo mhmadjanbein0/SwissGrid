@@ -4,6 +4,7 @@ using System.Windows.Documents;
 using System.Windows.Media;
 using SwissGrid.Core.Models;
 using SwissGrid.Core.Standings;
+using SwissGrid.Infrastructure.Export;
 using SwissGrid.WPF.ViewModels;
 
 namespace SwissGrid.WPF.Services;
@@ -38,28 +39,14 @@ public static class PrintService
 
     public static void PrintStandings(Tournament tournament, IReadOnlyList<StandingEntry> standings, string subtitle)
     {
-        var rows = standings.Select(s => new[]
-        {
-            s.RankText,
-            s.Player.FullName + (s.Player.IsWithdrawn ? " (withdrawn)" : string.Empty) + (s.DecidedByArbiter ? " *" : string.Empty),
-            s.Player.FideId?.ToString() ?? string.Empty,
-            RoundHelpers.FormatRating(s.Player.Rating),
-            RoundHelpers.FormatPoints(s.Points),
-            s.BuchholzCut1.ToString("0.#"),
-            s.Buchholz.ToString("0.#"),
-            s.SonnebornBerger.ToString("0.##"),
-            s.DirectEncounterText,
-            s.Wins.ToString()
-        });
-
         FlowDocument document = CreateDocument(tournament, $"Standings – {subtitle}");
         document.Blocks.Add(CreateTable(
-            new[] { "Rk.", "Name", "FIDE ID", "Rtg", "Pts", "TB1", "TB2", "TB3", "TB4", "TB5" },
-            new[] { 0.6, 3.2, 1.2, 0.8, 0.6, 0.6, 0.6, 0.7, 0.6, 0.6 },
-            rows));
+            ExportContent.StandingsColumns,
+            new[] { 0.6, 0.6, 3.0, 1.2, 0.7, 0.6, 0.6, 0.6, 0.7, 0.6, 0.6, 0.8, 0.8 },
+            standings.Select(ExportContent.StandingsRow)));
 
         document.Blocks.Add(new Paragraph(new Run(
-            "TB1 Buchholz Cut-1 · TB2 Buchholz · TB3 Sonneborn-Berger · TB4 Direct encounter · TB5 Games won" +
+            ExportContent.TieBreakLegend +
             (standings.Any(s => s.DecidedByArbiter) ? "\n* First place decided by the arbiter (play-off or drawing of lots)." : string.Empty)))
         {
             FontSize = 9,
@@ -80,11 +67,12 @@ public static class PrintService
             ColumnGap = 0
         };
 
-        string place = string.IsNullOrEmpty(tournament.Location) ? string.Empty : $"{tournament.Location} · ";
         document.Blocks.Add(new Paragraph(new Run(tournament.Name)) { FontSize = 18, FontWeight = FontWeights.SemiBold, Margin = new Thickness(0) });
-        document.Blocks.Add(new Paragraph(new Run($"{place}{tournament.StartDate:d MMMM yyyy} · Swiss system"))
+        string info = string.Join("   ·   ", ExportContent.InfoLines(tournament).Select(l => $"{l.Label}: {l.Value}"));
+        document.Blocks.Add(new Paragraph(new Run(info))
         {
             Foreground = Brushes.DimGray,
+            FontSize = 10,
             Margin = new Thickness(0, 2, 0, 10)
         });
         document.Blocks.Add(new Paragraph(new Run(title)) { FontSize = 14, FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 0, 0, 8) });

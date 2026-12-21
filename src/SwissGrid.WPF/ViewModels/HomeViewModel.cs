@@ -1,32 +1,38 @@
+using System.Collections.ObjectModel;
 using System.Diagnostics;
 using System.IO;
 using System.Windows.Input;
 using SwissGrid.Core.Enums;
 using SwissGrid.Core.Exceptions;
+using SwissGrid.Core.Interfaces;
 using SwissGrid.Core.Models;
-using SwissGrid.Core.Statistics;
 using SwissGrid.WPF.Services;
 
 namespace SwissGrid.WPF.ViewModels;
 
 /// <summary>
-/// Home / Tournament Setup screen: create a new tournament, load the saved one,
-/// import/export a JSON file and see the current tournament's status.
+/// Home screen: the list of every stored tournament. One of them is open at a time; from here
+/// the user creates, opens, duplicates, imports, exports and deletes tournaments.
 /// </summary>
 public class HomeViewModel : PageViewModel
 {
+    private IReadOnlyList<TournamentRowViewModel> _allRows = Array.Empty<TournamentRowViewModel>();
+    private TournamentRowViewModel? _selectedRow;
+    private string _searchText = string.Empty;
+
     public HomeViewModel(TournamentSession session, IDialogService dialogs, Action<PageKind> navigate)
         : base(session, dialogs, navigate)
     {
         NewTournamentCommand = new RelayCommand(CreateNewTournament);
-        LoadSavedCommand = new RelayCommand(LoadSavedTournament, () => Session.Repository.HasSavedTournament());
-        ContinueCommand = new RelayCommand(() => Navigate(PageKind.Dashboard), () => HasTournament);
+        OpenCommand = new RelayCommand(p => OpenTournament(RowFrom(p)), p => RowFrom(p) is { IsDamaged: false });
+        DuplicateCommand = new RelayCommand(p => DuplicateTournament(RowFrom(p)), p => RowFrom(p) is { IsDamaged: false });
+        ExportCommand = new RelayCommand(p => ExportTournament(RowFrom(p)), p => RowFrom(p) is { IsDamaged: false });
+        DeleteCommand = new RelayCommand(p => DeleteTournament(RowFrom(p)), p => RowFrom(p) != null);
         ImportCommand = new RelayCommand(ImportTournament);
-        ExportCommand = new RelayCommand(ExportTournament, () => HasTournament);
         OpenDataFolderCommand = new RelayCommand(OpenDataFolder);
     }
 
-    public override string Title => "Home";
+    public override string Title => "Tournaments";
 
     public override string Icon => "\uE80F";
 
@@ -36,125 +42,142 @@ public class HomeViewModel : PageViewModel
 
     public ICommand NewTournamentCommand { get; }
 
-    public ICommand LoadSavedCommand { get; }
+    /// <summary>Opens the row given as parameter (or the selected row).</summary>
+    public ICommand OpenCommand { get; }
 
-    public ICommand ContinueCommand { get; }
-
-    public ICommand ImportCommand { get; }
+    public ICommand DuplicateCommand { get; }
 
     public ICommand ExportCommand { get; }
 
+    public ICommand DeleteCommand { get; }
+
+    public ICommand ImportCommand { get; }
+
     public ICommand OpenDataFolderCommand { get; }
 
-    public bool HasTournament => Tournament != null;
+    public ObservableCollection<TournamentRowViewModel> Rows { get; } = new();
 
-    public bool HasNoTournament => Tournament == null;
-
-    public string DataFilePath => Session.Repository.StorageLocation;
-
-    /// <summary>The full path is shown only here, as the tooltip of "Open folder".</summary>
-    public string OpenFolderToolTip => $"Open the folder of the data file:\n{DataFilePath}";
-
-    public bool HasSavedFile => Session.Repository.HasSavedTournament();
-
-    /// <summary>Text of the empty state, when no tournament is open.</summary>
-    public string EmptyStateText => HasSavedFile ? "A saved tournament is ready to load." : "No saved tournament yet.";
-
-    /// <summary>Statistics of the open tournament, recalculated on every refresh.</summary>
-    public TournamentStatistics? Stats { get; private set; }
-
-    public string StatusText => Tournament?.Status switch
+    public TournamentRowViewModel? SelectedRow
     {
-        TournamentStatus.Setup => "Setup",
-        TournamentStatus.InProgress => "In progress",
-        TournamentStatus.Completed => "Finished",
-        _ => string.Empty
-    };
+        get => _selectedRow;
+        set => SetProperty(ref _selectedRow, value);
+    }
 
-    /// <summary>Big line of the card (the name is already in the window header).</summary>
-    public string ProgressTitle => Tournament?.Status switch
+    public string SearchText
     {
-        TournamentStatus.Setup => "Not started yet",
-        TournamentStatus.InProgress => $"Round {Tournament.Rounds.Count} of {Tournament.NumberOfRounds}",
-        TournamentStatus.Completed => $"All {RoundHelpers.Count(Tournament.NumberOfRounds, "round")} played",
-        _ => string.Empty
-    };
-
-    /// <summary>Share of the rounds that are complete, in percent.</summary>
-    public double ProgressPercent => Tournament == null || Stats == null || Tournament.NumberOfRounds == 0
-        ? 0
-        : Tournament.Status == TournamentStatus.Completed ? 100
-        : 100.0 * Stats.RoundsCompleted / Tournament.NumberOfRounds;
-
-    /// <summary>Players, place and date of the open tournament (icon + text).</summary>
-    public IReadOnlyList<MetaItem> Details
-    {
-        get
+        get => _searchText;
+        set
         {
-            if (Tournament == null || Stats == null)
+            if (SetProperty(ref _searchText, value))
             {
-                return Array.Empty<MetaItem>();
+                ApplyFilter();
             }
-
-            var items = new List<MetaItem>
-            {
-                new(MetaItem.People, RoundHelpers.Count(Stats.ActivePlayerCount, "player")
-                    + (Stats.WithdrawnCount > 0 ? $" ({Stats.WithdrawnCount} withdrawn)" : string.Empty)),
-            };
-
-            if (!string.IsNullOrWhiteSpace(Tournament.Location))
-            {
-                items.Add(new(MetaItem.Place, Tournament.Location));
-            }
-
-            items.Add(new(MetaItem.Calendar, Tournament.StartDate.ToString("d MMM yyyy")));
-            return items;
         }
     }
 
+    public bool HasTournaments => _allRows.Count > 0;
+
+    public bool HasNoTournaments => _allRows.Count == 0;
+
+    public string CountText => RoundHelpers.Count(_allRows.Count, "tournament");
+
+    public string OpenFolderToolTip => $"Open the folder of the tournament files:\n{Session.Library.StorageLocation}";
+
+    /// <summary>
+    /// Reads the folder again only when this page is shown. While another page is shown (for
+    /// example after every result entered), only the open tournament's line is updated from
+    /// memory, so the files are not all read again after each change.
+    /// </summary>
     public override void Refresh()
     {
-        // Every displayed property is calculated from the tournament: refresh them all.
-        Stats = Tournament == null ? null : TournamentStatistics.Calculate(Tournament);
-        OnPropertyChanged(string.Empty);
+        Guid? selected = SelectedRow?.Id ?? Tournament?.Id;
+        IEnumerable<TournamentSummary> summaries = IsCurrent || !_loaded
+            ? Session.Library.List()
+            : _allRows.Select(r => r.Summary).Where(s => Session.Library.Contains(s.Id) || s.Id == Tournament?.Id);
+        _loaded = true;
+
+        if (Tournament != null && Session.Library.Contains(Tournament.Id))
+        {
+            summaries = summaries.Where(s => s.Id != Tournament.Id)
+                .Append(TournamentSummary.From(Tournament, LastSaved(Tournament.Id, summaries)))
+                .OrderByDescending(s => s.LastSaved);
+        }
+
+        _allRows = summaries.Select(s => new TournamentRowViewModel(s, s.Id == Tournament?.Id)).ToList();
+        ApplyFilter();
+        SelectedRow = Rows.FirstOrDefault(r => r.Id == selected);
+        OnPropertyChanged(nameof(HasTournaments));
+        OnPropertyChanged(nameof(HasNoTournaments));
+        OnPropertyChanged(nameof(CountText));
     }
+
+    private bool _loaded;
+
+    /// <summary>The time of the file on disk; "now" only for a tournament not saved yet.</summary>
+    private static DateTime LastSaved(Guid id, IEnumerable<TournamentSummary> summaries) =>
+        summaries.FirstOrDefault(s => s.Id == id)?.LastSaved ?? DateTime.Now;
+
+    private void ApplyFilter()
+    {
+        string search = SearchText.Trim();
+        Rows.Clear();
+        foreach (TournamentRowViewModel row in _allRows.Where(r => search.Length == 0 ||
+                     r.Name.Contains(search, StringComparison.OrdinalIgnoreCase) ||
+                     (r.Location?.Contains(search, StringComparison.OrdinalIgnoreCase) ?? false)))
+        {
+            Rows.Add(row);
+        }
+    }
+
+    private TournamentRowViewModel? RowFrom(object? parameter) => parameter as TournamentRowViewModel ?? SelectedRow;
 
     private void CreateNewTournament()
     {
-        if ((Tournament != null || HasSavedFile) && !Dialogs.Confirm(
-                "The application manages only one tournament at a time.\n\n" +
-                "Creating a new tournament replaces the current one, and the saved file will be overwritten.\n" +
-                "(Use \"Export\" first if you want to keep a copy.)\n\nCreate a new tournament?",
-                "New tournament"))
+        var tournament = new Tournament("New Tournament", null, DateTime.Today, 5);
+        AddAndOpen(tournament, "New tournament created.", PageKind.Details);
+    }
+
+    private void OpenTournament(TournamentRowViewModel? row)
+    {
+        if (row == null)
         {
             return;
         }
 
-        var tournament = new Tournament("New Tournament", null, DateTime.Today, 5);
-        Session.Open(tournament);
-        SaveAndReport("New tournament created.");
-        Session.NotifyTournamentChanged();
-        Navigate(PageKind.Details);
+        if (row.Id == Tournament?.Id)
+        {
+            Navigate(PageKind.Dashboard);
+            return;
+        }
+
+        try
+        {
+            Session.Open(Session.Library.Load(row.Id));
+            Session.StatusMessage = $"\"{row.Name}\" opened.";
+            Navigate(PageKind.Dashboard);
+        }
+        catch (TournamentStorageException ex)
+        {
+            Dialogs.ShowError(ex.Message, "Open failed");
+        }
     }
 
-    private void LoadSavedTournament()
+    private void DuplicateTournament(TournamentRowViewModel? row)
     {
-        if (Tournament != null && !Dialogs.Confirm(
-                "Reload the tournament from the saved file? Any change that was not saved will be lost.",
-                "Load saved tournament"))
+        if (row == null)
         {
             return;
         }
 
         try
         {
-            Session.Open(Session.LoadSaved());
-            Session.StatusMessage = $"Tournament loaded from {Path.GetFileName(DataFilePath)}.";
-            Navigate(PageKind.Dashboard);
+            Tournament source = row.Id == Tournament?.Id ? Tournament : Session.Library.Load(row.Id);
+            string name = source.Name.Length > Tournament.MaxNameLength - 7 ? source.Name[..(Tournament.MaxNameLength - 7)] : source.Name;
+            AddAndOpen(source.CreateCopy(name + " (copy)"), $"Copy of \"{source.Name}\" created.", PageKind.Details);
         }
         catch (TournamentStorageException ex)
         {
-            Dialogs.ShowError(ex.Message, "Load failed");
+            Dialogs.ShowError(ex.Message, "Duplicate failed");
         }
     }
 
@@ -168,19 +191,25 @@ public class HomeViewModel : PageViewModel
 
         try
         {
-            Tournament imported = Session.ImportFrom(path); // validated before anything is replaced
-
-            if ((Tournament != null || HasSavedFile) && !Dialogs.Confirm(
-                    $"Import \"{imported.Name}\"?\n\nIt replaces the current tournament and the saved file.",
-                    "Import tournament"))
+            Tournament imported = Session.Library.ReadExternal(path, asCopy: false); // validated first
+            if (Session.Library.Contains(imported.Id))
             {
-                return;
+                bool? replace = Dialogs.AskYesNoCancel(
+                    $"\"{imported.Name}\" is already in the list.\n\n" +
+                    "Yes: replace the stored version with the file.\nNo: keep both (the file is added as a copy).",
+                    "Import tournament");
+                if (replace == null)
+                {
+                    return;
+                }
+
+                if (replace == false)
+                {
+                    imported = Session.Library.ReadExternal(path, asCopy: true);
+                }
             }
 
-            Session.Open(imported);
-            SaveAndReport($"Tournament imported from {Path.GetFileName(path)}.");
-            Session.NotifyTournamentChanged();
-            Navigate(PageKind.Dashboard);
+            AddAndOpen(imported, $"\"{imported.Name}\" imported from {Path.GetFileName(path)}.", PageKind.Dashboard);
         }
         catch (TournamentStorageException ex)
         {
@@ -188,15 +217,14 @@ public class HomeViewModel : PageViewModel
         }
     }
 
-    private void ExportTournament()
+    private void ExportTournament(TournamentRowViewModel? row)
     {
-        if (Tournament == null)
+        if (row == null)
         {
             return;
         }
 
-        string suggested = MakeSafeFileName(Tournament.Name) + ".json";
-        string? path = Dialogs.AskSaveJsonPath(suggested);
+        string? path = Dialogs.AskSavePath("Export tournament", ExportFormats.Json, FileNames.Safe(row.Name));
         if (path == null)
         {
             return;
@@ -204,9 +232,8 @@ public class HomeViewModel : PageViewModel
 
         try
         {
-            Session.ExportTo(path);
-            Session.StatusMessage = $"Tournament exported to {Path.GetFileName(path)}.";
-            Dialogs.ShowInfo($"The tournament was exported to:\n{path}", "Export complete");
+            Session.ExportTo(row.Id, path);
+            Session.StatusMessage = $"\"{row.Name}\" exported to {Path.GetFileName(path)}.";
         }
         catch (TournamentStorageException ex)
         {
@@ -214,14 +241,43 @@ public class HomeViewModel : PageViewModel
         }
     }
 
-    private void OpenDataFolder()
+    private void DeleteTournament(TournamentRowViewModel? row)
     {
-        string? folder = Path.GetDirectoryName(DataFilePath);
-        if (folder == null)
+        if (row == null || !Dialogs.Confirm(
+                $"Delete \"{row.Name}\"?\n\nThe file goes to the Windows Recycle Bin, where it can be restored.",
+                "Delete tournament"))
         {
             return;
         }
 
+        try
+        {
+            Session.Library.Delete(row.Id);
+            if (row.Id == Tournament?.Id)
+            {
+                Session.Open(null);
+            }
+
+            Session.StatusMessage = $"\"{row.Name}\" deleted.";
+            Refresh();
+        }
+        catch (TournamentStorageException ex)
+        {
+            Dialogs.ShowError(ex.Message, "Delete failed");
+        }
+    }
+
+    private void AddAndOpen(Tournament tournament, string message, PageKind page)
+    {
+        Session.Open(tournament);
+        SaveAndReport(message);
+        Session.NotifyTournamentChanged();
+        Navigate(page);
+    }
+
+    private void OpenDataFolder()
+    {
+        string folder = Session.Library.StorageLocation;
         try
         {
             Directory.CreateDirectory(folder);
@@ -232,14 +288,45 @@ public class HomeViewModel : PageViewModel
             Dialogs.ShowError($"The folder could not be opened: {ex.Message}\n\n{folder}");
         }
     }
+}
 
-    private static string MakeSafeFileName(string name)
+/// <summary>One line of the tournament list on the Home screen.</summary>
+public class TournamentRowViewModel
+{
+    public TournamentRowViewModel(TournamentSummary summary, bool isOpen)
     {
-        foreach (char invalid in Path.GetInvalidFileNameChars())
-        {
-            name = name.Replace(invalid, '_');
-        }
-
-        return name;
+        Summary = summary;
+        IsOpen = isOpen;
     }
+
+    public TournamentSummary Summary { get; }
+
+    public Guid Id => Summary.Id;
+
+    public string Name => Summary.Name;
+
+    public string? Location => Summary.Location;
+
+    public bool IsOpen { get; }
+
+    public bool IsDamaged => Summary.IsDamaged;
+
+    public string DateText => IsDamaged ? string.Empty : Summary.StartDate.ToString("d MMM yyyy");
+
+    public string PlayersText => IsDamaged ? string.Empty : Summary.PlayerCount.ToString();
+
+    public string RoundsText => IsDamaged ? string.Empty : $"{Summary.RoundsPlayed} / {Summary.NumberOfRounds}";
+
+    public string StatusText => IsDamaged ? "Damaged" : Summary.Status switch
+    {
+        TournamentStatus.Setup => "Setup",
+        TournamentStatus.InProgress => "In progress",
+        _ => "Finished"
+    };
+
+    public string LastSavedText => Summary.LastSaved.Date == DateTime.Today
+        ? $"Today {Summary.LastSaved:HH:mm}"
+        : Summary.LastSaved.ToString("d MMM yyyy");
+
+    public string? ToolTip => Summary.Problem;
 }

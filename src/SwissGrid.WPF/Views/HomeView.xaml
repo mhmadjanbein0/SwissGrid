@@ -1,78 +1,166 @@
 <UserControl x:Class="SwissGrid.WPF.Views.HomeView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Name="Root">
     <UserControl.Resources>
-        <Style x:Key="StripTitle" TargetType="TextBlock">
-            <Setter Property="FontSize" Value="13.5" />
+        <Style x:Key="StatusChipText" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="11.5" />
             <Setter Property="FontWeight" Value="SemiBold" />
-            <Setter Property="Foreground" Value="{StaticResource TextBrush}" />
+            <Setter Property="Foreground" Value="{StaticResource AccentDarkBrush}" />
         </Style>
-       <Style x:Key="CardLabel" TargetType="TextBlock">
-            <Setter Property="FontSize" Value="11" />
-            <Setter Property="FontWeight" Value="SemiBold" />
-            <Setter Property="Foreground" Value="{StaticResource MutedTextBrush}" />
-            <Setter Property="VerticalAlignment" Value="Center" />
+        <Style x:Key="RowMenuButton" TargetType="Button">
+            <Setter Property="Width" Value="30" />
+            <Setter Property="Height" Value="26" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bg" Background="{TemplateBinding Background}" CornerRadius="4">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bg" Property="Background" Value="{StaticResource SidebarHoverBrush}" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
         </Style>
     </UserControl.Resources>
 
-    <ScrollViewer VerticalScrollBarVisibility="Auto">
-        <StackPanel>
-            <TextBlock Text="Welcome to SwissGrid" Style="{StaticResource PageTitle}" Margin="0,0,0,16" />
-
-            <!-- Current tournament (its name is already in the window header) -->
-            <Border Style="{StaticResource Card}" BorderBrush="{StaticResource AccentBrush}" BorderThickness="4,1,1,1">
-                <StackPanel>
-                    <DockPanel Margin="0,0,0,10">
-                        <Border DockPanel.Dock="Right" Style="{StaticResource Chip}"
-                                Visibility="{Binding HasTournament, Converter={StaticResource BoolToVisibility}}">
-                            <TextBlock Text="{Binding StatusText}" FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource AccentDarkBrush}" />
-                        </Border>
-                        <TextBlock Text="CURRENT TOURNAMENT" Style="{StaticResource CardLabel}" />
-                    </DockPanel>
-
-                    <!-- A tournament is open -->
-                    <StackPanel Visibility="{Binding HasTournament, Converter={StaticResource BoolToVisibility}}">
-                        <TextBlock Text="{Binding ProgressTitle}" FontSize="20" FontWeight="SemiBold" Foreground="{StaticResource TextBrush}" />
-                        <ProgressBar Value="{Binding ProgressPercent, Mode=OneWay}" Maximum="100" Height="8" Margin="0,10,0,0"
-                                     Foreground="{StaticResource AccentBrush}" Background="#E7ECF2" BorderThickness="0" />
-                        <ItemsControl ItemsSource="{Binding Details}" Style="{StaticResource MetaRow}" Margin="0,12,0,16" />
+    <DockPanel>
+        <!-- Title, search and actions on one line -->
+        <DockPanel DockPanel.Dock="Top" Margin="0,0,0,14">
+            <WrapPanel DockPanel.Dock="Right" VerticalAlignment="Center">
+                <Grid Width="220" Margin="0,0,8,0" Visibility="{Binding HasTournaments, Converter={StaticResource BoolToVisibility}}">
+                    <TextBox Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}" Padding="28,5,6,5" Height="34"
+                             VerticalContentAlignment="Center" ToolTip="Search by name or place" />
+                    <TextBlock Text="&#xE721;" FontFamily="{StaticResource IconFont}" FontSize="12" Foreground="{StaticResource MutedTextBrush}"
+                               VerticalAlignment="Center" Margin="10,0,0,0" IsHitTestVisible="False" />
+                </Grid>
+                <Button Style="{StaticResource SecondaryButton}" Command="{Binding ImportCommand}" ToolTip="Add a tournament from a SwissGrid JSON file.">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="&#xE8B5;" FontFamily="{StaticResource IconFont}" VerticalAlignment="Center" Margin="0,0,8,0" />
+                        <TextBlock Text="Import" />
                     </StackPanel>
-
-                    <!-- No tournament open -->
-                    <StackPanel Visibility="{Binding HasNoTournament, Converter={StaticResource BoolToVisibility}}">
-                        <TextBlock Text="No tournament open" FontSize="20" FontWeight="SemiBold" Foreground="{StaticResource TextBrush}" />
-                        <StackPanel Orientation="Horizontal" Margin="0,6,0,16">
-                            <TextBlock Text="&#xE946;" Style="{StaticResource MetaIcon}" Foreground="{StaticResource AccentBrush}" />
-                            <TextBlock Text="{Binding EmptyStateText}" FontSize="13.5" Foreground="{StaticResource TextBrush}" VerticalAlignment="Center" />
-                        </StackPanel>
+                </Button>
+                <Button Style="{StaticResource PrimaryButton}" Command="{Binding NewTournamentCommand}" Margin="8,0,0,0">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="&#xE710;" FontFamily="{StaticResource IconFont}" VerticalAlignment="Center" Margin="0,0,8,0" />
+                        <TextBlock Text="New tournament" />
                     </StackPanel>
+                </Button>
+            </WrapPanel>
+            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                <TextBlock Text="Tournaments" Style="{StaticResource PageTitle}" Margin="0" />
+                <Border Style="{StaticResource Chip}" Margin="12,0,0,0" VerticalAlignment="Center" Padding="10,3"
+                        Visibility="{Binding HasTournaments, Converter={StaticResource BoolToVisibility}}">
+                    <TextBlock Text="{Binding CountText}" Style="{StaticResource StatusChipText}" />
+                </Border>
+            </StackPanel>
+        </DockPanel>
 
-                    <WrapPanel>
-                        <Button Content="Open dashboard" Style="{StaticResource PrimaryButton}" Command="{Binding ContinueCommand}"
-                                Visibility="{Binding HasTournament, Converter={StaticResource BoolToVisibility}}" />
-                        <Button Content="Load saved tournament" Style="{StaticResource SecondaryButton}" Command="{Binding LoadSavedCommand}" />
-                        <Button Content="New tournament" Style="{StaticResource SecondaryButton}" Command="{Binding NewTournamentCommand}" />
-                    </WrapPanel>
+        <!-- Folder of the files: one small link under the table -->
+        <DockPanel DockPanel.Dock="Bottom" Margin="2,10,0,0">
+            <Button Style="{StaticResource RowMenuButton}" Width="Auto" Command="{Binding OpenDataFolderCommand}" ToolTip="{Binding OpenFolderToolTip}"
+                    HorizontalAlignment="Left" Padding="6,0">
+                <StackPanel Orientation="Horizontal" Margin="6,0">
+                    <TextBlock Text="&#xE8B7;" FontFamily="{StaticResource IconFont}" FontSize="12" Foreground="{StaticResource MutedTextBrush}"
+                               VerticalAlignment="Center" Margin="0,0,6,0" />
+                    <TextBlock Text="Open folder" FontSize="12" Foreground="{StaticResource MutedTextBrush}" VerticalAlignment="Center" />
+                </StackPanel>
+            </Button>
+        </DockPanel>
+
+        <Grid>
+            <!-- Empty state -->
+            <Border Style="{StaticResource Card}" VerticalAlignment="Top" Padding="32,40"
+                    Visibility="{Binding HasNoTournaments, Converter={StaticResource BoolToVisibility}}">
+                <StackPanel HorizontalAlignment="Center">
+                    <TextBlock Text="♞" FontSize="40" Foreground="{StaticResource AccentBrush}" HorizontalAlignment="Center" />
+                    <TextBlock Text="No tournaments yet" FontSize="18" FontWeight="SemiBold" HorizontalAlignment="Center" Margin="0,6,0,14" />
+                    <Button Content="New tournament" Style="{StaticResource PrimaryButton}" Command="{Binding NewTournamentCommand}" HorizontalAlignment="Center" />
                 </StackPanel>
             </Border>
 
-            <!-- Data & backup: the full path is only in the tooltip of "Open folder" -->
-            <Border Style="{StaticResource Card}" Padding="20,14">
-                <DockPanel>
-                    <WrapPanel DockPanel.Dock="Right" VerticalAlignment="Center">
-                        <Button Content="Open folder" Style="{StaticResource SecondaryButton}" Command="{Binding OpenDataFolderCommand}"
-                                ToolTip="{Binding OpenFolderToolTip}" />
-                        <Button Content="Export..." Style="{StaticResource SecondaryButton}" Command="{Binding ExportCommand}"
-                                ToolTip="Save a copy of the tournament as a JSON file." />
-                        <Button Content="Import..." Style="{StaticResource SecondaryButton}" Command="{Binding ImportCommand}"
-                                ToolTip="Open a tournament JSON file. It replaces the current tournament." />
-                    </WrapPanel>
-                    <Border DockPanel.Dock="Left" Style="{StaticResource StatIconBadge}" VerticalAlignment="Center">
-                        <TextBlock Text="&#xE8B7;" Style="{StaticResource StatIcon}" />
-                    </Border>
-                    <TextBlock Text="Data &amp; backup" Style="{StaticResource StripTitle}" VerticalAlignment="Center" Margin="0,0,16,0" />
-                </DockPanel>
+            <!-- Tournament list -->
+            <Border Style="{StaticResource TableFrame}" Visibility="{Binding HasTournaments, Converter={StaticResource BoolToVisibility}}">
+                <DataGrid x:Name="List" ItemsSource="{Binding Rows}" SelectedItem="{Binding SelectedRow}" IsReadOnly="True"
+                          MouseDoubleClick="OnRowDoubleClick">
+                    <DataGrid.InputBindings>
+                        <KeyBinding Key="Enter" Command="{Binding OpenCommand}" />
+                        <KeyBinding Key="Delete" Command="{Binding DeleteCommand}" />
+                    </DataGrid.InputBindings>
+                    <DataGrid.RowStyle>
+                        <Style TargetType="DataGridRow">
+                            <Setter Property="ToolTip" Value="{Binding ToolTip}" />
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding IsOpen}" Value="True">
+                                    <Setter Property="FontWeight" Value="SemiBold" />
+                                </DataTrigger>
+                                <DataTrigger Binding="{Binding IsDamaged}" Value="True">
+                                    <Setter Property="Foreground" Value="{StaticResource DangerBrush}" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </DataGrid.RowStyle>
+                    <DataGrid.Columns>
+                        <DataGridTemplateColumn Width="30">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate>
+                                    <Border Width="7" Height="7" CornerRadius="4" Background="{StaticResource HighlightBrush}" ToolTip="Open now"
+                                            Visibility="{Binding IsOpen, Converter={StaticResource BoolToVisibility}}" />
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+                        <DataGridTextColumn Header="Name" Binding="{Binding Name}" Width="2*" MinWidth="180" />
+                        <DataGridTextColumn Header="Date" Binding="{Binding DateText}" Width="110" />
+                        <DataGridTextColumn Header="Place" Binding="{Binding Location}" Width="1.5*" MinWidth="160" />
+                        <DataGridTemplateColumn Header="Status" Width="120">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate>
+                                    <Border Style="{StaticResource Chip}" Padding="9,2" HorizontalAlignment="Left">
+                                        <TextBlock Text="{Binding StatusText}" Style="{StaticResource StatusChipText}" />
+                                    </Border>
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+                        <DataGridTextColumn Header="Players" Binding="{Binding PlayersText}" Width="70" ElementStyle="{StaticResource CenterCell}" />
+                        <DataGridTextColumn Header="Rounds" Binding="{Binding RoundsText}" Width="75" ElementStyle="{StaticResource CenterCell}" />
+                        <DataGridTextColumn Header="Last saved" Binding="{Binding LastSavedText}" Width="120" ElementStyle="{StaticResource MutedCenterCell}" />
+                        <DataGridTemplateColumn Width="80">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate>
+                                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                                        <Button Style="{StaticResource RowMenuButton}" ToolTip="Open"
+                                                Command="{Binding DataContext.OpenCommand, ElementName=Root}" CommandParameter="{Binding}">
+                                            <TextBlock Text="&#xE8A7;" FontFamily="{StaticResource IconFont}" FontSize="12" Foreground="{StaticResource AccentBrush}" />
+                                        </Button>
+                                        <Button Style="{StaticResource RowMenuButton}" ToolTip="More" Click="OnRowMenuClick">
+                                            <TextBlock Text="&#xE712;" FontFamily="{StaticResource IconFont}" FontSize="12" Foreground="{StaticResource MutedTextBrush}" />
+                                            <Button.ContextMenu>
+                                                <ContextMenu>
+                                                    <MenuItem Header="Duplicate" Command="{Binding PlacementTarget.Tag.DuplicateCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
+                                                              CommandParameter="{Binding}" />
+                                                    <MenuItem Header="Export (JSON)…" Command="{Binding PlacementTarget.Tag.ExportCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
+                                                              CommandParameter="{Binding}" />
+                                                    <Separator />
+                                                    <MenuItem Header="Delete" Foreground="{StaticResource DangerBrush}"
+                                                              Command="{Binding PlacementTarget.Tag.DeleteCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
+                                                              CommandParameter="{Binding}" />
+                                                </ContextMenu>
+                                            </Button.ContextMenu>
+                                        </Button>
+                                    </StackPanel>
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+                    </DataGrid.Columns>
+                </DataGrid>
             </Border>
-        </StackPanel>
-    </ScrollViewer>
+        </Grid>
+    </DockPanel>
 </UserControl>

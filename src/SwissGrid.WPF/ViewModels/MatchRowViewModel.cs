@@ -12,14 +12,14 @@ public class MatchRowViewModel
     {
         Match = match;
         Player white = tournament.GetPlayer(match.WhitePlayerId);
-        WhiteText = white.FullName;
+        WhiteText = white.DisplayName;
         WhiteRating = RoundHelpers.FormatRating(white.Rating);
         WhitePoints = RoundHelpers.FormatPoints(pointsBefore[white.Id]);
 
         if (match.BlackPlayerId != null)
         {
             Player black = tournament.GetPlayer(match.BlackPlayerId.Value);
-            BlackText = black.FullName;
+            BlackText = black.DisplayName;
             BlackRating = RoundHelpers.FormatRating(black.Rating);
             BlackPoints = RoundHelpers.FormatPoints(pointsBefore[black.Id]);
         }

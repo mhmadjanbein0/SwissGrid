@@ -109,6 +109,7 @@ public class PlayersViewModel : PageViewModel
                 RatingText = value.Rating.ToString();
                 FideIdText = value.FideId?.ToString() ?? string.Empty;
                 Nationality = value.Nationality ?? string.Empty;
+                SelectedTitle = value.Title;
                 DateOfBirth = value.DateOfBirth;
             }
 
@@ -122,6 +123,17 @@ public class PlayersViewModel : PageViewModel
         get => Players.FirstOrDefault(r => r.Player == _selectedPlayer);
         set => SelectedPlayer = value?.Player;
     }
+
+    private PlayerTitle _title;
+
+    /// <summary>FIDE title chosen in the form (None = no title).</summary>
+    public PlayerTitle SelectedTitle
+    {
+        get => _title;
+        set => SetProperty(ref _title, value);
+    }
+
+    public IReadOnlyList<PlayerTitle> TitleOptions { get; } = Enum.GetValues<PlayerTitle>();
 
     public string FideIdText
     {
@@ -193,7 +205,7 @@ public class PlayersViewModel : PageViewModel
             return;
         }
 
-        if (ApplyChange(() => tournament.AddPlayer(FullName, rating, Nationality, DateOfBirth, fideId),
+        if (ApplyChange(() => tournament.AddPlayer(FullName, rating, Nationality, DateOfBirth, fideId, SelectedTitle),
                 late ? $"Late entry \"{FullName.Trim()}\" added for round {tournament.NextRoundNumber}." : $"Player \"{FullName.Trim()}\" added."))
         {
             ClearForm();
@@ -209,7 +221,7 @@ public class PlayersViewModel : PageViewModel
             return;
         }
 
-        ApplyChange(() => tournament.UpdatePlayer(player.Id, FullName, rating, Nationality, DateOfBirth, fideId),
+        ApplyChange(() => tournament.UpdatePlayer(player.Id, FullName, rating, Nationality, DateOfBirth, fideId, SelectedTitle),
             $"Player \"{FullName.Trim()}\" updated.");
     }
 
@@ -283,6 +295,7 @@ public class PlayersViewModel : PageViewModel
         FideIdText = string.Empty;
         Nationality = string.Empty;
         DateOfBirth = null;
+        SelectedTitle = PlayerTitle.None;
     }
 
     private bool TryReadRating(out int rating)
@@ -306,6 +319,8 @@ public class PlayerRow
     }
 
     public Player Player { get; }
+
+    public string TitleText => Player.HasTitle ? Player.Title.ToString() : string.Empty;
 
     public string StatusText => Player.IsWithdrawn
         ? (Player.WithdrawnAfterRound == 0 ? "Withdrawn" : $"Withdrawn after R{Player.WithdrawnAfterRound}")
