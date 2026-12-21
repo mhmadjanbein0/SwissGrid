@@ -1,4 +1,12 @@
-# Pairing, scoring, bye and tie-break rules (SwissGrid, version 2.1)
+# Pairing, scoring, bye and tie-break rules (SwissGrid 2.2)
+
+This document describes the rules of the current version. Two modes exist:
+
+| | Default | *Allow rematches* on (section 3.9) |
+|---|---|---|
+| Same opponent twice | Never | Only when no other pairing of the round exists; the fewest possible |
+| Second bye | Never | Only when every active player already had a bye |
+| Minimum players to start | Rounds + 1 (at least 2) | 2 |
 
 > This is a **documented, simplified Swiss system**. It follows the main ideas of
 > Swiss pairing, but it is **not** a complete or certified implementation of the FIDE
@@ -60,9 +68,10 @@ In round 1 everyone has 0 points, so this is simply rating order.
   winner is used only if nobody else can take the bye.
 - If the other players then cannot all be paired (because every remaining option would
   be a rematch), the next-lowest eligible player is tried, and so on.
-- A player **never** receives a second bye. If every player already had one, the round
-  fails with a clear message. (With the start rule *players ≥ rounds + 1*, this cannot
-  happen in practice, but it is still checked.)
+- By default a player **never** receives a second bye. If every player already had one,
+  the round fails with a clear message. (With the start rule *players ≥ rounds + 1*, this
+  cannot happen in practice, but it is still checked.) With *Allow rematches* on, a second
+  bye is possible in that case (section 3.9).
 - The bye is recorded explicitly as a board with no black player, result **BYE**, worth
   1 point. It is always the **last board**.
 
@@ -161,7 +170,7 @@ Farah 1650, Georges 0.
   In the 1-point group, Alice meets Farah, and Georges *floats* down to the ½-point
   group, where he meets Bilal. Carla meets Elie.
 
-### 3.9 Allow rematches (small tournaments, SwissGrid 2.1)
+### 3.9 Allow rematches (small tournaments, since 2.1)
 
 SwissGrid is made for local events, where a tournament may have few players (for example
 4 players and 5 rounds). The FIDE rule "never the same opponent twice" makes such a

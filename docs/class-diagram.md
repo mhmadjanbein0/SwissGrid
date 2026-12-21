@@ -1,8 +1,8 @@
-# Class diagram (SwissGrid version 2)
+# Class diagram (SwissGrid 2.2)
 
 The diagrams below match the code in `src/`. Diagram 1 shows the domain and business
 logic (Core), diagram 2 the storage layer, and diagram 3 the WPF view models.
-Members added in version 2 are listed in the table at the end.
+What was added in 2.0, 2.1 and 2.2 is listed in the tables at the end.
 Constants, some helper methods and the XAML views are left out to keep the diagrams
 readable.
 
@@ -51,6 +51,8 @@ classDiagram
         +string? Location
         +DateTime StartDate
         +int NumberOfRounds
+        +TournamentInfo Info
+        +bool AllowRematches
         +TournamentStatus Status
         +IReadOnlyList~Player~ Players
         +IReadOnlyList~Round~ Rounds
@@ -63,10 +65,12 @@ classDiagram
         +bool CanGenerateNextRound
         +bool CanComplete
         +int NextRoundNumber
-        +Tournament(name, location, startDate, numberOfRounds)
-        +UpdateDetails(name, location, startDate, numberOfRounds) void
-        +AddPlayer(fullName, rating, nationality, dateOfBirth, fideId) Player
-        +UpdatePlayer(playerId, fullName, rating, nationality, dateOfBirth, fideId) void
+        +Tournament(name, location, startDate, numberOfRounds, allowRematches)
+        +UpdateDetails(name, location, startDate, numberOfRounds, allowRematches) void
+        +UpdateInfo(info) void
+        +CreateCopy(name) Tournament
+        +AddPlayer(fullName, rating, nationality, dateOfBirth, fideId, title) Player
+        +UpdatePlayer(playerId, fullName, rating, nationality, dateOfBirth, fideId, title) void
         +RemovePlayer(playerId) void
         +WithdrawPlayer(playerId) void
         +ReinstatePlayer(playerId) void
@@ -82,6 +86,8 @@ classDiagram
         +Complete() void
         +SetPlayoffWinner(playerId) void
         +GetParticipants() IReadOnlyList~TournamentParticipant~
+        +IsRematch(match) bool
+        +IsSecondBye(match) bool
         +Restore(...)$ Tournament
         -EnsureSetup(what) void
         -EnsureNotCompleted(what) void
@@ -97,11 +103,13 @@ classDiagram
         +string? Nationality
         +DateTime? DateOfBirth
         +long? FideId
+        +PlayerTitle Title
+        +string DisplayName
         +int JoinedRound
         +int? WithdrawnAfterRound
         +bool IsWithdrawn
-        +Player(id, fullName, rating, nationality, dateOfBirth, fideId)
-        +Update(fullName, rating, nationality, dateOfBirth, fideId) void
+        +Player(id, fullName, rating, nationality, dateOfBirth, fideId, title)
+        +Update(fullName, rating, nationality, dateOfBirth, fideId, title) void
         +IsActiveIn(roundNumber) bool
         +TryParseFideId(text, out fideId)$ bool
         +Restore(...)$ Player
@@ -164,7 +172,10 @@ classDiagram
         +decimal UnplayedPoints
         +int Wins
         +int ColorBalance
+        +int ByeCount
         +HasPlayed(opponentId) bool
+        +TimesPlayed(opponentId) int
+        +LastColorAgainst(opponentId) PieceColor?
         ~AddMatch(match) void
     }
 
@@ -179,14 +190,14 @@ classDiagram
         <<abstract>>
         +string Name*
         +GeneratePairings(tournament) PairingResult
-        #CreatePairings(participants, roundNumber)* PairingResult
-        -FindRuleViolation(pairings, participants)$ string?
+        #CreatePairings(participants, roundNumber, allowRematches)* PairingResult
+        -FindRuleViolation(pairings, participants, allowRematches)$ string?
     }
 
     class SwissPairingStrategy {
         +int MaxSearchSteps$
         +string Name
-        #CreatePairings(participants, roundNumber) PairingResult
+        #CreatePairings(participants, roundNumber, allowRematches) PairingResult
         +RankForPairing(participants)$ List~TournamentParticipant~
         -BuildBoards(pairs, byePlayer)$ List~BoardPairing~
     }
@@ -194,6 +205,9 @@ classDiagram
     class PairingSearch {
         <<private nested>>
         -int _steps
+        -int _rematchBudget
+        -bool _avoidColorClash
+        +PairingSearch(rematchBudget, avoidColorClash)
         +FindPairs(ranked) List?
         -TryPair(unpaired, result) bool
         -OrderCandidates(top, unpaired)$ IEnumerable
@@ -274,6 +288,9 @@ classDiagram
         +bool HadBye
         +bool IsWithdrawn
         +bool DecidedByArbiter
+        +RatingResult Rating
+        +string RatingChangeText
+        +string PerformanceText
     }
 
     class TournamentStatistics {
@@ -300,6 +317,68 @@ classDiagram
         +HasSavedTournament() bool
         +Save(tournament) void
         +Load() Tournament
+    }
+
+    class ITournamentLibrary {
+        <<interface>>
+        +string StorageLocation
+        +List() IReadOnlyList~TournamentSummary~
+        +Contains(id) bool
+        +Load(id) Tournament
+        +Save(tournament) void
+        +Delete(id) void
+        +ReadExternal(filePath, asCopy) Tournament
+    }
+    class TournamentSummary {
+        <<record>>
+        +Guid Id
+        +string Name
+        +string? Location
+        +DateTime StartDate
+        +TournamentStatus Status
+        +int PlayerCount
+        +int RoundsPlayed
+        +int NumberOfRounds
+        +DateTime LastSaved
+        +string? Problem
+        +bool IsDamaged
+    }
+    class TournamentInfo {
+        +string? Organizer
+        +string? ChiefArbiter
+        +string? DeputyArbiter
+        +string? TimeControl
+        +DateTime? EndDate
+        +Create(...)$ TournamentInfo
+    }
+    class PlayerTitle {
+        <<enumeration>>
+        None
+        GM
+        IM
+        WGM
+        FM
+        WIM
+        CM
+        WFM
+        WCM
+    }
+    class RatingCalculator {
+        <<static>>
+        +Calculate(tournament)$ IReadOnlyDictionary
+        +ExpectedScore(rating, opponentRating)$ double
+        +KFactor(player, tournamentDate)$ int
+        +PerformanceDifference(percentage)$ int
+    }
+    class RatingResult {
+        <<record>>
+        +int PlayerId
+        +int RatedGames
+        +decimal Score
+        +double? ExpectedScore
+        +int? K
+        +double? Change
+        +int? Performance
     }
 
     class TournamentRuleException
@@ -337,13 +416,20 @@ classDiagram
     TieBreaks ..> TournamentParticipant
     TournamentStatistics ..> Tournament
     ITournamentRepository ..> Tournament
+    ITournamentLibrary ..> Tournament
+    ITournamentLibrary ..> TournamentSummary : creates
+    Tournament "1" *-- "1" TournamentInfo : info
+    Player --> PlayerTitle
+    StandingsCalculator ..> RatingCalculator : uses
+    RatingCalculator ..> RatingResult : creates
+    StandingEntry --> RatingResult
 
     Exception <|-- TournamentRuleException
     TournamentRuleException <|-- PairingFailedException
     Exception <|-- TournamentStorageException
 ```
 
-## 2. Infrastructure: JSON persistence
+## 2. Infrastructure: JSON persistence and export
 
 ```mermaid
 classDiagram
@@ -387,9 +473,15 @@ classDiagram
         +string? Location
         +DateTime StartDate
         +int NumberOfRounds
+        +bool AllowRematches
         +TournamentStatus Status
         +List~PlayerDto~? Players
         +List~RoundDto~? Rounds
+        +string? Organizer
+        +string? ChiefArbiter
+        +string? DeputyArbiter
+        +string? TimeControl
+        +DateTime? EndDate
         +int? PlayoffWinnerId
     }
     class PlayerDto {
@@ -399,6 +491,7 @@ classDiagram
         +string? Nationality
         +DateTime? DateOfBirth
         +long? FideId
+        +PlayerTitle Title
         +int? JoinedRound
         +int? WithdrawnAfterRound
     }
@@ -415,7 +508,49 @@ classDiagram
         +MatchResult Result
     }
 
+    class ITournamentLibrary {
+        <<interface>>
+    }
+    class JsonTournamentLibrary {
+        -string _folder
+        +string DefaultFolder$
+        +JsonTournamentLibrary(folder, deleteFile)
+        +GetFilePath(id) string
+        +List() IReadOnlyList~TournamentSummary~
+        +Load(id) Tournament
+        +Save(tournament) void
+        +Delete(id) void
+        +ReadExternal(filePath, asCopy) Tournament
+        +ImportOldFiles(oldFiles) Guid?
+    }
+    class PdfExporter {
+        <<static>>
+        +ExportStandings(t, standings, subtitle, filePath)$ void
+        +ExportPairings(t, round, filePath)$ void
+        +ExportCrosstable(t, standings, filePath)$ void
+    }
+    class ExcelExporter {
+        <<static>>
+        +Export(tournament, standings, filePath)$ void
+    }
+    class TrfExporter {
+        <<static>>
+        +Export(tournament, standings)$ string
+        +StartingRanks(tournament)$ Dictionary
+    }
+    class ExportContent {
+        <<static>>
+        +InfoLines(t)$ IReadOnlyList
+        +StandingsRow(s)$ string array
+        +PairingRow(m, t)$ string array
+        +CrosstableCell(t, round, playerId, rankById)$ string
+    }
+
     ITournamentRepository <|.. JsonTournamentRepository : implements
+    ITournamentLibrary <|.. JsonTournamentLibrary : implements
+    JsonTournamentLibrary ..> JsonTournamentRepository : one per file
+    PdfExporter ..> ExportContent
+    ExcelExporter ..> ExportContent
     JsonTournamentRepository ..> TournamentMapper
     JsonTournamentRepository ..> TournamentFileDto
     TournamentFileDto *-- TournamentDto
@@ -487,11 +622,33 @@ classDiagram
         +bool HasTournament
         +string HeaderStatus
         +string StatusMessage
+        +ICommand ExportStandingsPdfCommand
+        +ICommand ExportPairingsPdfCommand
+        +ICommand ExportCrosstablePdfCommand
+        +ICommand ExportExcelCommand
+        +ICommand ExportTrfCommand
+        +ICommand ExportJsonCommand
         +NavigateTo(kind) void
         +ConfirmClose() bool
     }
+    class ExportService {
+        +bool CanExport
+        +bool CanExportPairings
+        +bool CanExportResults
+        +StandingsPdf() void
+        +PairingsPdf() void
+        +CrosstablePdf() void
+        +Excel() void
+        +Trf() void
+        +Json() void
+    }
+    class AppSettings {
+        +Guid? LastTournamentId
+        +Load(filePath)$ AppSettings
+        +Save() void
+    }
     class TournamentSession {
-        +ITournamentRepository Repository
+        +ITournamentLibrary Library
         +TournamentService Service
         +StandingsCalculator Standings
         +Tournament? Current
@@ -499,17 +656,19 @@ classDiagram
         +bool HasUnsavedChanges
         +event TournamentChanged
         +Open(tournament) void
+        +OpenLast() void
+        +MarkChanged() void
         +Save() void
-        +LoadSaved() Tournament
-        +ImportFrom(path) Tournament
         +ExportTo(path) void
+        +ExportTo(id, path) void
     }
     class IDialogService {
         <<interface>>
         +Confirm(message, title) bool
+        +AskYesNoCancel(message, title) bool?
         +ShowError(message, title) void
         +ShowInfo(message, title) void
-        +AskSaveJsonPath(name) string?
+        +AskSavePath(title, format, suggestedName) string?
         +AskOpenJsonPath() string?
     }
     class DialogService
@@ -626,7 +785,11 @@ classDiagram
     StandingsViewModel ..> PrintService
     FinalResultsViewModel ..> PrintService
     MainViewModel ..> AppBranding
-    TournamentSession --> ITournamentRepository
+    TournamentSession --> ITournamentLibrary
+    TournamentSession --> AppSettings : last opened
+    MainViewModel --> ExportService
+    ExportService --> TournamentSession
+    ExportService --> IDialogService
     TournamentSession --> TournamentService
     TournamentSession --> StandingsCalculator
 ```
@@ -637,7 +800,9 @@ contains only `InitializeComponent()`, except `ResultsView`, which turns a key p
 0, +, -, *) into a result and moves the focus to the next board, and `MainWindow`, which
 sets the window icon and asks before closing with unsaved changes.
 
-## 4. What changed in version 2
+## 4. What changed
+
+### Version 2.0
 
 | Class | Added in version 2 | Why |
 |---|---|---|
@@ -651,3 +816,19 @@ sets the window icon and asks before closing with unsaved changes.
 | `TournamentStatistics` (new) | Counts and averages for the dashboard | Tournament information |
 | `JsonTournamentRepository` and DTOs | Format 2, new fields, legacy-file import | Save the new data; keep version-1 files readable |
 | `PrintService`, `AppBranding`, `RoundHelpers`, `MetaItem`, `StatTag`, `RoundTab`, `ResultOption` (new, WPF) | Printing, logo and name, round tabs, icon subtitles | New interface |
+
+### Versions 2.1 and 2.2
+
+| Class | Added | Version | Why |
+|---|---|---|---|
+| `Tournament` | `AllowRematches`, `MinimumPlayers` depends on it, `IsRematch`, `IsSecondBye` | 2.1 | Very small events (for example 4 players, 5 rounds) |
+| `SwissPairingStrategy`, `PairingSearch` | Rematch budget (fewest rematches), second bye to the player with the fewest byes | 2.1 | Same |
+| `SwissPairingStrategy`, `PairingSearch` | First pass that avoids an absolute colour clash | 2.2 | Colour balance (no player more than 2 games of one colour over the other) |
+| `TournamentInfo` (new), `Tournament.Info`, `UpdateInfo` | Organizer, chief and deputy arbiter, time control, end date | 2.2 | Event information for the reports and TRF |
+| `PlayerTitle` (new), `Player.Title`, `DisplayName` | FIDE titles shown before the name | 2.2 | Player information |
+| `RatingCalculator`, `RatingResult` (new), `StandingEntry.Rating` | Estimated rating change and performance | 2.2 | Ratings |
+| `ITournamentLibrary`, `TournamentSummary`, `JsonTournamentLibrary` (new) | One JSON file per tournament, list, delete to the Recycle Bin, import as a copy | 2.2 | Several tournaments stored |
+| `Tournament.CreateCopy` | Duplicate a tournament | 2.2 | Monthly club events |
+| `PdfExporter`, `ExcelExporter`, `TrfExporter`, `ExportContent` (new, Infrastructure) | PDF (QuestPDF), Excel (ClosedXML), FIDE TRF-16 | 2.2 | Official reports |
+| `ExportService`, `AppSettings` (new, WPF); `TournamentSession` uses the library | Export menu, last opened tournament | 2.2 | Same |
+| DTOs, `JsonTournamentRepository` | Format 3: new fields; formats 1 and 2 still load | 2.2 | Save the new data |

@@ -56,7 +56,7 @@
 - **Event details:**
   - name, place, start and end dates, time control (classical, rapid, blitz or your own)
   - organizer, chief arbiter and deputy arbiter
-- **Rules:** set the number of rounds; rematches are optional, for very small events.
+- **Rules:** set the number of rounds; the *Allow rematches* option (off by default) makes very small events possible.
 
 ### Players
 - **FIDE title** (GM, IM, WGM, FM, WIM, CM, WFM, WCM), shown before the name everywhere.
@@ -64,7 +64,7 @@
 - **Late entries** and **withdrawals**: right-click a player to withdraw them. Their games already played still count.
 
 ### Pairing and results
-- **Swiss pairing** by score groups (top half against bottom half), with no rematches and one bye per player.
+- **Swiss pairing** by score groups (top half against bottom half). By default nobody meets the same opponent twice and nobody gets a second bye. With *Allow rematches* on, a round that cannot be paired otherwise gets the fewest possible rematches, and a second bye only when every player already had one.
 - **Colour balance:** White and Black alternate. No player gets more than two games of one colour over the other, unless no other pairing of the round exists.
 - **Keyboard result entry:** `1` for 1–0, `5` for ½–½, `0` for 0–1, `+` `-` `*` for forfeits.
 - Any earlier result can be **corrected** without disturbing the pairings that follow.
@@ -236,7 +236,7 @@ Data/                        Sample tournament file
 > [!IMPORTANT]
 > The Swiss pairing is a documented, simplified algorithm. It is **not** a certified FIDE Dutch-system implementation.
 
-- If no pairing is possible without a rematch, the round is not generated, unless rematches are allowed for the tournament. In that case SwissGrid uses as few rematches as possible.
+- If no pairing is possible without a rematch, the round is not generated, unless rematches are allowed for the tournament. In that case SwissGrid uses as few rematches as possible and marks them on the Pairings page.
 - Correcting an earlier result does not change the pairings of later rounds.
 - One tournament is open at a time; the others wait in the list.
 - The interface is in English only.

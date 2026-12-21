@@ -1,69 +1,80 @@
-# Use cases (SwissGrid version 2)
+# Use cases (SwissGrid 2.2)
 
 ## Actors
 
 | Actor | Description |
 |---|---|
-| **Arbiter / organiser** (the user) | Runs a local Swiss tournament of about 20–30 players: creates it, registers players, starts it, generates rounds, enters and corrects results, handles withdrawals and late entries, decides a tie for first place and publishes the standings. This is the only human actor. |
-| **File system** (secondary actor) | Stores the JSON file used for save, load, import and export. |
-| **Printer** (secondary actor) | Receives the printed pairings and standings (a real printer, or "Microsoft Print to PDF"). |
+| **Organizer** | Prepares the event: creates or duplicates the tournament, enters its details and officials, registers the players and exports the reports. |
+| **Arbiter** | Runs the event: starts it, generates the rounds, enters and corrects results, handles withdrawals and late entries, decides a tie for first place. In a small club the organizer and the arbiter are often the same person, so the program has no accounts or roles. |
+| **File system** (secondary actor) | Stores one JSON file per tournament, and receives the exported JSON, PDF, Excel and TRF files. |
+| **Printer** (secondary actor) | Receives the printed pairings and standings. |
 
 ## Use-case list
 
-| ID | Use case | Short description | New in v2 |
-|---|---|---|---|
-| UC-01 | Create tournament | Create a new tournament, which replaces the current one | |
-| UC-02 | Load saved tournament | Reopen the tournament from the data file | |
-| UC-03 | Edit tournament details | Name, location, start date, rounds (Setup only) | |
-| UC-04 | Manage players | Add, edit or remove players, with an optional FIDE ID | FIDE ID |
-| UC-05 | Start tournament | Close normal registration after validation and confirmation | |
-| UC-06 | Generate next round | Swiss pairing of the next round | |
-| UC-07 | View pairings | See the boards of any round | Round tabs, print |
-| UC-08 | Enter results | Results of the current round, including forfeits | Forfeits, keyboard |
-| UC-09 | Correct a result | Change a result of any earlier round while the tournament runs | ✓ |
-| UC-10 | Withdraw / reinstate a player | Stop pairing a player who leaves; undo before the next round | ✓ |
-| UC-11 | Add a late entry | Register a player after the start, who joins the next round | ✓ |
-| UC-12 | View standings | Live standings with five tie-breaks | 5 tie-breaks |
-| UC-13 | View dashboard statistics | Players, average rating, games played and left, rounds left | ✓ |
-| UC-14 | Complete tournament | Close the tournament after the last round | |
-| UC-15 | View final results | Winner, final standings and summary | |
-| UC-16 | Decide a tie for first place | Record the winner of a play-off when first place is still shared | ✓ |
-| UC-17 | Print pairings / standings | Print a round's pairings or the standings | ✓ |
-| UC-18 | Save tournament | Automatic save, plus an explicit Save | |
-| UC-19 | Export / import JSON | Copy to or open from a chosen file | |
+| ID | Use case | Actor | Short description | Since |
+|---|---|---|---|---|
+| UC-01 | Create tournament | Organizer | Create a new tournament, added to the tournament list | 1.0 (list: 2.2) |
+| UC-02 | Open a stored tournament | Organizer, Arbiter | Pick a tournament in the list; the last one opens at start-up | 1.0 (list: 2.2) |
+| UC-03 | Edit tournament details | Organizer | Name, place, dates, rounds, *Allow rematches*; organizer, arbiters, time control | 1.0 (officials: 2.2) |
+| UC-04 | Manage players | Organizer | Add, edit or remove players, with FIDE ID and title | 1.0 (title: 2.2) |
+| UC-05 | Start tournament | Arbiter | Close normal registration after validation and confirmation | 1.0 |
+| UC-06 | Generate next round | Arbiter | Swiss pairing of the next round | 1.0 (rematch option: 2.1) |
+| UC-07 | View pairings | Arbiter | See the boards of any round | 1.0 |
+| UC-08 | Enter results | Arbiter | Results of the current round, including forfeits | 1.0 |
+| UC-09 | Correct a result | Arbiter | Change a result of any earlier round while the tournament runs | 2.0 |
+| UC-10 | Withdraw / reinstate a player | Arbiter | Stop pairing a player who leaves; undo before the next round | 2.0 |
+| UC-11 | Add a late entry | Arbiter | Register a player after the start, who joins the next round | 2.0 |
+| UC-12 | View standings | Arbiter | Live standings with five tie-breaks, rating change and performance | 1.0 (ratings: 2.2) |
+| UC-13 | View dashboard statistics | Arbiter | Players, average rating, games played and left, rounds left | 2.0 |
+| UC-14 | Complete tournament | Arbiter | Close the tournament after the last round | 1.0 |
+| UC-15 | View final results | Arbiter | Winner, final standings and summary | 1.0 |
+| UC-16 | Decide a tie for first place | Arbiter | Record the winner of a play-off when first place is still shared | 2.0 |
+| UC-17 | Print pairings / standings | Arbiter | Print a round's pairings or the standings | 2.0 |
+| UC-18 | Save tournament | (automatic) | Automatic save, plus an explicit Save | 1.0 |
+| UC-19 | Export / import JSON | Organizer | Copy a tournament to a file, or add a file to the list | 1.0 |
+| UC-20 | Duplicate tournament | Organizer | Copy a tournament's details and players into a new one | 2.2 |
+| UC-21 | Delete tournament | Organizer | Remove a tournament from the list (to the Recycle Bin) | 2.2 |
+| UC-22 | Export reports | Organizer | Standings, pairings and crosstable to PDF; Excel workbook; FIDE TRF | 2.2 |
 
 ## Detailed descriptions
 
 ### UC-01 Create tournament
 - **Precondition:** none.
-- **Main flow:** 1. The arbiter clicks *New tournament* on Home. 2. If a tournament exists or
-  a file is saved, the system warns that it will be replaced and asks for confirmation.
-  3. The system creates "New Tournament" (5 rounds, today's date, Setup), saves it and
-  opens *Tournament Details*.
-- **Alternative:** the arbiter answers No, and nothing changes.
+- **Main flow:** 1. The organizer clicks *New tournament* on the Tournaments page. 2. The
+  system creates "New Tournament" (5 rounds, today's date, Setup), adds it to the list,
+  saves it and opens *Tournament Details*. The other stored tournaments are not changed.
 
-### UC-02 Load saved tournament
-- **Precondition:** the data file exists.
-- **Main flow:** 1. The arbiter clicks *Load saved tournament*. 2. The system reads and
-  validates the file. 3. The Dashboard opens.
-- **Alternative:** the file was saved by version 1 (format 1). It loads normally; the new
-  fields (FIDE ID, withdrawals, late entries, play-off winner) are simply empty. On the first
-  start, a version-1 file from the old data folder is copied to the SwissGrid folder.
-- **Exceptions:** the file is missing, malformed, from a newer version or contains invalid
-  data. An error message explains the problem, and the current state is kept.
+### UC-02 Open a stored tournament
+- **Precondition:** the tournament list is not empty.
+- **Main flow:** 1. The user double-clicks a tournament (or selects it and clicks *Open*);
+  the search box filters the list by name or place. 2. The system reads and validates the
+  file. 3. The tournament becomes the open one, and the Dashboard opens. At start-up, the
+  last opened tournament opens again.
+- **Alternative:** the file was saved by an older version. It loads normally; the newer
+  fields are simply empty. On the first start of 2.2, the single tournament file of 2.1
+  (and of version 1) is copied into the list once.
+- **Exceptions:** a file that is malformed, from a newer version or contains invalid data
+  is shown in the list as a damaged file and cannot be opened; the other tournaments still
+  work.
 
 ### UC-03 Edit tournament details
-- **Precondition:** the tournament is in Setup.
-- **Main flow:** the arbiter edits the fields and clicks *Save details*. The system
-  validates them (name required, rounds 1–20, date) and saves.
-- **Exception:** the input is invalid, so the message names the problem. After the start
-  the fields are read-only.
+- **General and rules** (Setup only): name, place, start date, number of rounds (1–20) and
+  *Allow rematches when no other pairing is possible*. After the start these fields are
+  read-only.
+- **Event information** (until the tournament is completed): end date, time control (a
+  preset such as 90+30, 15+10 or 3+2, or free text), organizer, chief arbiter and deputy
+  arbiter.
+- **Main flow:** the organizer edits the fields and clicks *Save*. The system validates
+  them and saves.
+- **Exception:** the input is invalid (for example an end date before the start date), so
+  the message names the problem.
 
 ### UC-04 Manage players
 - **Precondition:** the tournament is not completed. Before the start every action is
   allowed; after the start see UC-10 and UC-11.
-- **Main flow (add):** the arbiter types a name and rating, and optionally a FIDE ID, a
-  federation and a date of birth, then clicks *Add*. The system validates, assigns the next
+- **Main flow (add):** the organizer types a name and rating, and optionally a FIDE title,
+  a FIDE ID, a federation and a date of birth, then clicks *Add*. The title is shown before
+  the name everywhere ("GM Carlsen"). The system validates, assigns the next
   number, saves and updates the list.
 - **Edit:** the arbiter selects a row, changes the fields and clicks *Update*. Editing is
   allowed until the tournament is completed (for example to fix a misspelt name).
@@ -75,7 +86,8 @@
   a date of birth in the future, or a completed tournament.
 
 ### UC-05 Start tournament
-- **Precondition:** Setup, and at least *rounds + 1* players.
+- **Precondition:** Setup, and at least *rounds + 1* players (minimum 2), or 2 players when
+  rematches are allowed.
 - **Main flow:** 1. The arbiter clicks *Start tournament* on the Dashboard. 2. The system
   asks for confirmation. 3. The status becomes In progress. 4. The system offers to generate
   round 1 (UC-06).
@@ -87,11 +99,14 @@
 - **Main flow:** 1. The arbiter clicks *Generate next round*. 2. The Swiss strategy pairs the
   active players (withdrawn players are left out, late entries joining this round are
   included). 3. The round is added and saved, and the *Pairings* screen shows it.
-- **Rules:** no rematch (also after a forfeit); with an odd number of players one bye worth
-  1 point, never to a player who already had a bye or won by forfeit.
+- **Rules (default):** no rematch (also after a forfeit); with an odd number of players one
+  bye worth 1 point, to the lowest-ranked player who has not had a bye (a player who won by
+  forfeit only if nobody else can take it); never a second bye.
+- **Rules with *Allow rematches* on:** if no pairing without a rematch exists, the round
+  gets the fewest possible rematches; if every player already had a bye, the player with
+  the fewest byes gets it. The Pairings page marks these boards "Rematch" or "2nd bye".
 - **Exceptions:** the current round is incomplete (the card shows how many results are
-  missing), or no valid pairing exists without a rematch (a clear message, and no round is
-  created).
+  missing), or no valid pairing exists (a clear message, and no round is created).
 
 ### UC-07 View pairings
 - The arbiter picks a round tab. The system lists board, White, rating, points before the
@@ -131,7 +146,8 @@
 
 ### UC-12 View standings
 - The system shows rank, name, FIDE ID, rating, points, Buchholz Cut-1, Buchholz,
-  Sonneborn-Berger, direct encounter, wins, games and bye. Players are ordered by points,
+  Sonneborn-Berger, direct encounter, wins, estimated rating change (+/-), performance
+  rating, games and bye. Players are ordered by points,
   then by the tie-breaks in that order. Players still equal on everything share a rank shown
   as "n=" and are highlighted. During a round the standings are marked as live.
 
@@ -164,14 +180,38 @@
 
 ### UC-17 Print pairings / standings
 - The arbiter clicks *Print* on Pairings, Standings or Final Results. The system builds a
-  printable table with the tournament name and opens the Windows print dialog, where a
-  printer or "Microsoft Print to PDF" can be chosen.
+  printable table with the tournament name and opens the Windows print dialog. (For a PDF
+  file, UC-22 gives a better result.)
 
 ### UC-18 Save tournament
 - This happens automatically after every change. The *Save* button saves on demand. If a
   save fails, an error message is shown and the previous file stays intact.
 
 ### UC-19 Export / import JSON
-- **Export:** the arbiter chooses a file name, and a copy is written there.
-- **Import:** the arbiter chooses a file. It is validated first, and then (after a
-  confirmation) it replaces the current tournament and is saved as the main data file.
+- **Export:** the organizer chooses a tournament in the list (or *Export ▾ → JSON* for the
+  open one) and a file name, and a copy is written there.
+- **Import:** the organizer chooses a file. It is validated first and then added to the
+  list. If the list already has the same tournament (same ID), the system asks: *Replace*
+  the stored version, or *Keep both* (the file is added as a copy with a new ID and
+  " (copy)" after its name).
+
+### UC-20 Duplicate tournament
+- **Main flow:** the organizer chooses *Duplicate* in a tournament's ⋯ menu. The system
+  creates a new tournament with the same details, officials and players, a new ID, the
+  state Setup and " (copy)" after the name, then opens *Tournament Details*. Useful for a
+  monthly club tournament.
+
+### UC-21 Delete tournament
+- **Main flow:** the organizer chooses *Delete* in a tournament's ⋯ menu and confirms. The
+  file goes to the Windows Recycle Bin, where it can be restored, and the row leaves the
+  list. A damaged file can be deleted the same way.
+
+### UC-22 Export reports
+- **Main flow:** the organizer opens *Export ▾* and chooses a format, then a file name:
+  - **PDF:** the standings, the pairings of the current round, or the crosstable, with the
+    event information (place, dates, time control, organizer, arbiters) at the top;
+  - **Excel:** one workbook with the information, players, standings, one sheet per round
+    and the crosstable;
+  - **TRF:** the FIDE TRF-16 text report, for sending the tournament to a rating officer.
+- **Exception:** the file cannot be written (for example it is open in another program),
+  so an error message is shown and nothing else changes.

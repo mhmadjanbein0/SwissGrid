@@ -1,4 +1,4 @@
-# Architecture (SwissGrid version 2)
+# Architecture (SwissGrid 2.2)
 
 Version 1 was called *Chess Tournament Manager*. Since version 2.1 every project and
 namespace uses the SwissGrid name (`SwissGrid.*`), like the window, the exe
@@ -172,8 +172,8 @@ are in [pairing-and-tie-break-rules.md](pairing-and-tie-break-rules.md).
 | Pattern | Where | What it gives us |
 |---|---|---|
 | **Strategy** | `PairingStrategy` (abstract) and `SwissPairingStrategy`; `TournamentService` receives a `PairingStrategy` in its constructor | The workflow does not depend on the pairing system. |
-| **Template Method** | `PairingStrategy.GeneratePairings` checks the tournament, calls the abstract `CreatePairings`, then checks the result | Every strategy gets the same safety checks (no rematch, one bye, every player once). |
-| **Repository** | `ITournamentRepository`, implemented by `JsonTournamentRepository` | The rules never see files; a database can replace JSON (version 3). |
+| **Template Method** | `PairingStrategy.GeneratePairings` checks the tournament, calls the abstract `CreatePairings`, then checks the result | Every strategy gets the same safety checks: every player once, no rematch and no second bye (both accepted only when the tournament allows rematches). |
+| **Repository** | `ITournamentLibrary` (all stored tournaments), implemented by `JsonTournamentLibrary`; `ITournamentRepository` (one file), implemented by `JsonTournamentRepository` | The rules never see files; a database can replace JSON (version 3). |
 | **Data Transfer Object + Mapper** | `TournamentDto`, `PlayerDto`, … and `TournamentMapper` | The JSON format is separate from the domain classes, and loading goes through `Tournament.Restore`, which re-checks every rule. |
 | **Factory Method** | `Match.CreateGame` / `Match.CreateBye`, `PairingResult.Success` / `Failure`, `Player.Restore`, `Tournament.Restore` | Objects can only be created in a valid state. |
 | **Model-View-ViewModel (MVVM)** | `Views/*.xaml` + `ViewModels/*ViewModel` | The interface contains no rules, and the view models can be read and changed without touching XAML. |
@@ -198,8 +198,9 @@ Version 2 changed decisions 1, 5 and 8 of version 1 and added decisions 9 to 14.
 5. **Duplicate policy.** Player IDs are generated (highest ID + 1) and are unique. Full names
    must be unique, ignoring case and surrounding spaces. A FIDE ID is optional, but when
    given it must be unique too.
-6. **Minimum players = rounds + 1** (at least 2). Without this, the rules (no rematch, one
-   bye per player) could not hold for every round.
+6. **Minimum players = rounds + 1** (at least 2). Without this, the default rules (no
+   rematch, one bye per player) could not hold for every round. With *Allow rematches* on,
+   2 players are enough: the round gets the fewest possible rematches instead.
 7. **Auto-save after each change**, plus an explicit Save button. If a save fails, the window
    asks for confirmation before closing.
 8. **Data location:** `%LOCALAPPDATA%\SwissGrid\Tournaments`, one `{id}.json` file per
