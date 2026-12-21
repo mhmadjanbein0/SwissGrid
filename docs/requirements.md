@@ -87,7 +87,7 @@ other tournament formats (round-robin, knockout, teams).
 | NFR-05 | A failed save never destroys the last valid file. | Write to `.tmp`, then `File.Replace` with a `.bak` backup |
 | NFR-06 | Loaded data is validated before it is used. | `Tournament.Restore` replays the data through every domain rule |
 | NFR-07 | Derived values are not stored. | Points, Buchholz, ratings, standings and round status are always calculated |
-| NFR-08 | Deterministic and testable logic. | Deterministic ordering; 139 automated xUnit tests, run by GitHub Actions on every push |
+| NFR-08 | Deterministic and testable logic. | Deterministic ordering; 144 automated xUnit tests, run by GitHub Actions on every push |
 | NFR-09 | Responsive user interface. | Pairing search capped at 200,000 steps; small data sets |
 | NFR-10 | Understandable code for students. | Small classes, comments that explain the reasons; only two packages, QuestPDF and ClosedXML, both for export |
 | NFR-11 | Opens and builds in Visual Studio. | Standard SDK-style `.sln` and `.csproj` files |
