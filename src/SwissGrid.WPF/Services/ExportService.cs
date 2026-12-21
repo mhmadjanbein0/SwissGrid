@@ -62,6 +62,12 @@ public class ExportService
     public void Trf()
     {
         if (Tournament is not { } t) return;
+        if (TrfExporter.GetExportProblem(t) is { } problem)
+        {
+            _dialogs.ShowInfo(problem, "FIDE report (TRF)");
+            return;
+        }
+
         Write(ExportFormats.Trf, t.Name, path => File.WriteAllText(path, TrfExporter.Export(t, Standings(t))));
     }
 

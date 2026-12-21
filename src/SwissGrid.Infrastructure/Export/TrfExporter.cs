@@ -12,15 +12,35 @@ namespace SwissGrid.Infrastructure.Export;
 ///
 /// Every line has fixed columns. Header lines start with a code (012 = name, 022 = city...);
 /// each player has one "001" line with the starting rank, title, name, rating, FIDE ID,
-/// birth date, points, rank and, for every round, opponent / colour / result.
+/// birth date, points, rank and, for every round, opponent / colour / result. Column positions
+/// follow the FIDE TRF-16 description (handbook C.04, Annex 2).
 /// </summary>
 public static class TrfExporter
 {
     private const int FirstRoundColumn = 92;
     private const int RoundWidth = 10;
 
+    /// <summary>
+    /// Why the tournament cannot be exported yet, or null. In TRF a blank result means a
+    /// zero-point bye (absence), so a game still waiting for its result would be reported as
+    /// an absence: every result of the last round must be entered first.
+    /// </summary>
+    public static string? GetExportProblem(Tournament tournament)
+    {
+        Round? current = tournament.CurrentRound;
+        return current is { IsComplete: false }
+            ? $"Round {current.Number} is not complete yet: {current.MissingResultCount} result(s) missing. " +
+              "The FIDE report needs every result (in TRF an empty result means the player was absent)."
+            : null;
+    }
+
     public static string Export(Tournament tournament, IReadOnlyList<StandingEntry> standings)
     {
+        if (GetExportProblem(tournament) is { } problem)
+        {
+            throw new InvalidOperationException(problem);
+        }
+
         var text = new StringBuilder();
         void Header(string code, string? value)
         {
@@ -40,6 +60,10 @@ public static class TrfExporter
         Header("102", tournament.Info.ChiefArbiter);
         Header("112", tournament.Info.DeputyArbiter);
         Header("122", tournament.Info.TimeControl);
+        if (tournament.Rounds.Count > 0)
+        {
+            text.Append(RoundDatesLine(tournament)).Append("\r\n");
+        }
 
         Dictionary<int, int> startingRank = StartingRanks(tournament);
         Dictionary<int, StandingEntry> standingById = standings.ToDictionary(s => s.Player.Id);
@@ -76,8 +100,9 @@ public static class TrfExporter
         Put(line, 1, "001");
         Put(line, 5, Right(startingRank[player.Id].ToString(CultureInfo.InvariantCulture), 4));
         Put(line, 11, Right(player.HasTitle ? player.Title.ToString() : string.Empty, 3));
-        Put(line, 15, Left(player.FullName, 33));
+        Put(line, 15, Left(TrfName(player.FullName), 33));
         Put(line, 49, Right(player.Rating > 0 ? player.Rating.ToString(CultureInfo.InvariantCulture) : string.Empty, 4));
+        Put(line, 54, Federation(player.Nationality));
         Put(line, 58, Right(player.FideId?.ToString(CultureInfo.InvariantCulture) ?? string.Empty, 11));
         Put(line, 70, player.DateOfBirth == null ? string.Empty : Date(player.DateOfBirth.Value));
         Put(line, 81, Right(standing.Points.ToString("0.0", CultureInfo.InvariantCulture), 4));
@@ -94,6 +119,40 @@ public static class TrfExporter
         }
 
         return new string(line).TrimEnd();
+    }
+
+    /// <summary>"132" line: the date of each round (YY/MM/DD) in the same columns as the round fields.</summary>
+    private static string RoundDatesLine(Tournament tournament)
+    {
+        var line = new char[FirstRoundColumn - 1 + RoundWidth * tournament.Rounds.Count];
+        Array.Fill(line, ' ');
+        Put(line, 1, "132");
+        foreach (Round round in tournament.Rounds)
+        {
+            Put(line, FirstRoundColumn + RoundWidth * (round.Number - 1),
+                round.CreatedAt.ToString("yy/MM/dd", CultureInfo.InvariantCulture));
+        }
+
+        return new string(line).TrimEnd();
+    }
+
+    /// <summary>
+    /// TRF writes names as "Lastname, Firstname". A name that already has a comma is kept;
+    /// otherwise the last word is taken as the last name ("Karim Saleh" → "Saleh, Karim").
+    /// </summary>
+    public static string TrfName(string fullName)
+    {
+        string[] words = fullName.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        return fullName.Contains(',') || words.Length < 2
+            ? fullName.Trim()
+            : $"{words[^1]}, {string.Join(' ', words[..^1])}";
+    }
+
+    /// <summary>The FIDE federation is a 3-letter code (LBN, FRA...); any other text is left out.</summary>
+    private static string Federation(string? nationality)
+    {
+        string value = nationality?.Trim() ?? string.Empty;
+        return value.Length == 3 && value.All(char.IsAsciiLetter) ? value.ToUpperInvariant() : string.Empty;
     }
 
     private static (string Opponent, char Colour, char Result) RoundCell(Match? match, int playerId,
@@ -122,7 +181,7 @@ public static class TrfExporter
             MatchResult.WhiteForfeitWin => isWhite ? '+' : '-',
             MatchResult.BlackForfeitWin => isWhite ? '-' : '+',
             MatchResult.DoubleForfeit => '-',
-            _ => ' ' // result not entered yet
+            _ => throw new InvalidOperationException("Every result must be entered before the TRF export.")
         };
 
         return (opponent, colour, result);
