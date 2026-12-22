@@ -1,0 +1,218 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<ClassDiagram MajorVersion="1" MinorVersion="1" MembersFormat="NameAndType">
+  <Class Name="SwissGrid.Core.Services.TournamentService">
+    <Position X="6.5" Y="0.5" Width="2.25" />
+    <Members>
+      <Method Name="TournamentService" Hidden="true" />
+    </Members>
+    <TypeIdentifier>
+      <HashCode>AAAAAAAAAgAAAAAAAAAAAAAAAAAAAAAAAAAAAAQAAAA=</HashCode>
+      <FileName>Services\TournamentService.cs</FileName>
+    </TypeIdentifier>
+    <ShowAsAssociation>
+      <Property Name="PairingStrategy" />
+    </ShowAsAssociation>
+  </Class>
+  <Class Name="SwissGrid.Core.Pairing.PairingStrategy">
+    <Position X="9.25" Y="0.5" Width="2.5" />
+    <TypeIdentifier>
+      <HashCode>AAAAAAAAAAAAAAAAAAAAAARAAAAAAAAAQAAAAAABAAA=</HashCode>
+      <FileName>Pairing\PairingStrategy.cs</FileName>
+    </TypeIdentifier>
+  </Class>
+  <Class Name="SwissGrid.Core.Models.Tournament">
+    <Position X="3.5" Y="0.5" Width="2.5" />
+    <Members>
+      <Method Name="AddPlayer" Hidden="true" />
+      <Method Name="AddRound" Hidden="true" />
+      <Method Name="Complete" Hidden="true" />
+      <Method Name="CreateCopy" Hidden="true" />
+      <Method Name="GetActivePlayers" Hidden="true" />
+      <Method Name="GetCompleteProblem" Hidden="true" />
+      <Method Name="GetNextRoundProblem" Hidden="true" />
+      <Method Name="GetParticipants" Hidden="true" />
+      <Method Name="GetPlayer" Hidden="true" />
+      <Method Name="GetRound" Hidden="true" />
+      <Method Name="GetStartProblems" Hidden="true" />
+      <Method Name="IsRematch" Hidden="true" />
+      <Method Name="IsSecondBye" Hidden="true" />
+      <Method Name="RecordResult" Hidden="true" />
+      <Method Name="ReinstatePlayer" Hidden="true" />
+      <Method Name="RemovePlayer" Hidden="true" />
+      <Method Name="Restore" Hidden="true" />
+      <Method Name="SetPlayoffWinner" Hidden="true" />
+      <Method Name="Start" Hidden="true" />
+      <Method Name="Tournament" Hidden="true" />
+      <Method Name="UpdateDetails" Hidden="true" />
+      <Method Name="UpdateInfo" Hidden="true" />
+      <Method Name="UpdatePlayer" Hidden="true" />
+      <Method Name="WithdrawPlayer" Hidden="true" />
+    </Members>
+    <TypeIdentifier>
+      <HashCode>UEACAgIMIGAARwIBAF8iIA0SAlAkAAACBAhAQEMAIAI=</HashCode>
+      <FileName>Models\Tournament.cs</FileName>
+    </TypeIdentifier>
+    <ShowAsAssociation>
+      <Property Name="CurrentRound" />
+    </ShowAsAssociation>
+  </Class>
+  <Class Name="SwissGrid.Core.Pairing.SwissPairingStrategy">
+    <Position X="9.25" Y="3.5" Width="2.5" />
+    <Members>
+      <Field Name="MaxSearchSteps" Hidden="true" />
+      <Method Name="RankForPairing" Hidden="true" />
+    </Members>
+    <NestedTypes>
+      <Class Name="SwissGrid.Core.Pairing.SwissPairingStrategy.PairingSearch" Collapsed="true">
+        <TypeIdentifier>
+          <NewMemberFileName>Pairing\SwissPairingStrategy.cs</NewMemberFileName>
+        </TypeIdentifier>
+      </Class>
+      <Class Name="SwissGrid.Core.Pairing.SwissPairingStrategy.SearchLimitReachedException" Collapsed="true">
+        <TypeIdentifier>
+          <NewMemberFileName>Pairing\SwissPairingStrategy.cs</NewMemberFileName>
+        </TypeIdentifier>
+      </Class>
+    </NestedTypes>
+    <TypeIdentifier>
+      <HashCode>AAAAACAAAAAAAABQAAAAIAQAAAAAgAAAQAAQAAAAAAA=</HashCode>
+      <FileName>Pairing\SwissPairingStrategy.cs</FileName>
+    </TypeIdentifier>
+  </Class>
+  <Class Name="SwissGrid.Core.Models.Round">
+    <Position X="0.5" Y="5.75" Width="2.25" />
+    <TypeIdentifier>
+      <HashCode>ARAEAIAEAAAAAAAAAGAAIAAAAAAAAAAACAAAAIAAAAA=</HashCode>
+      <FileName>Models\Round.cs</FileName>
+    </TypeIdentifier>
+    <ShowAsAssociation>
+      <Property Name="ByeMatch" />
+    </ShowAsAssociation>
+  </Class>
+  <Class Name="SwissGrid.Core.Standings.StandingsCalculator">
+    <Position X="9.25" Y="6.5" Width="2.5" />
+    <Members>
+      <Method Name="GetTiedForFirst" Hidden="true" />
+      <Method Name="GetWinners" Hidden="true" />
+    </Members>
+    <NestedTypes>
+      <Class Name="SwissGrid.Core.Standings.StandingsCalculator.Row" Collapsed="true">
+        <TypeIdentifier>
+          <NewMemberFileName>Standings\StandingsCalculator.cs</NewMemberFileName>
+        </TypeIdentifier>
+      </Class>
+    </NestedTypes>
+    <TypeIdentifier>
+      <HashCode>AQAAAAAgAAAAAAAAAAAQEAAAACAAAAAAAABAAAAAAAA=</HashCode>
+      <FileName>Standings\StandingsCalculator.cs</FileName>
+    </TypeIdentifier>
+  </Class>
+  <Class Name="SwissGrid.Core.Models.Player">
+    <Position X="6.5" Y="2" Width="2" />
+    <Members>
+      <Property Name="DateOfBirth" Hidden="true" />
+      <Property Name="HasTitle" Hidden="true" />
+      <Method Name="IsActiveIn" Hidden="true" />
+      <Property Name="IsWithdrawn" Hidden="true" />
+      <Property Name="JoinedRound" Hidden="true" />
+      <Field Name="MaxFideId" Hidden="true" />
+      <Field Name="MaxNameLength" Hidden="true" />
+      <Field Name="MaxNationalityLength" Hidden="true" />
+      <Field Name="MaxRating" Hidden="true" />
+      <Property Name="Nationality" Hidden="true" />
+      <Method Name="Player" Hidden="true" />
+      <Method Name="Restore" Hidden="true" />
+      <Method Name="ToString" Hidden="true" />
+      <Method Name="TryParseFideId" Hidden="true" />
+      <Property Name="WithdrawnAfterRound" Hidden="true" />
+    </Members>
+    <TypeIdentifier>
+      <HashCode>AARCMEgAAgAAAMAEAAACAgAAAAAQIgMAAAEEAAIAeAA=</HashCode>
+      <FileName>Models\Player.cs</FileName>
+    </TypeIdentifier>
+    <ShowAsAssociation>
+      <Property Name="Title" />
+    </ShowAsAssociation>
+  </Class>
+  <Class Name="SwissGrid.Core.Models.Match">
+    <Position X="0.5" Y="2.5" Width="2.5" />
+    <Members>
+      <Field Name="ByePoints" Hidden="true" />
+      <Method Name="CreateBye" Hidden="true" />
+      <Method Name="CreateGame" Hidden="true" />
+      <Field Name="DrawPoints" Hidden="true" />
+      <Property Name="GameResults" Hidden="true" />
+      <Method Name="GetOpponentId" Hidden="true" />
+      <Property Name="HasResult" Hidden="true" />
+      <Property Name="Id" Hidden="true" />
+      <Method Name="Involves" Hidden="true" />
+      <Property Name="IsBye" Hidden="true" />
+      <Property Name="IsForfeit" Hidden="true" />
+      <Method Name="IsForfeitWinFor" Hidden="true" />
+      <Property Name="IsPlayed" Hidden="true" />
+      <Method Name="IsPlayedWinFor" Hidden="true" />
+      <Field Name="LossPoints" Hidden="true" />
+      <Property Name="ResultText" Hidden="true" />
+      <Method Name="ResultToText" Hidden="true" />
+      <Property Name="RoundNumber" Hidden="true" />
+      <Field Name="WinPoints" Hidden="true" />
+    </Members>
+    <TypeIdentifier>
+      <HashCode>gBACAIAAAFBEQAAAgAAiAFQAAEAAAAAABoBFAABAABA=</HashCode>
+      <FileName>Models\Match.cs</FileName>
+    </TypeIdentifier>
+  </Class>
+  <Class Name="SwissGrid.Core.Ratings.RatingCalculator">
+    <Position X="12.25" Y="5.25" Width="2.5" />
+    <Members>
+      <Method Name="KFactor" Hidden="true" />
+      <Field Name="MaxRatingDifference" Hidden="true" />
+      <Method Name="PerformanceDifference" Hidden="true" />
+    </Members>
+    <TypeIdentifier>
+      <HashCode>AAAAAABAIAAAAAIAAAAAAAAAADABAAAAAAAAQAAAAAA=</HashCode>
+      <FileName>Ratings\RatingCalculator.cs</FileName>
+    </TypeIdentifier>
+  </Class>
+  <Class Name="SwissGrid.Core.Standings.StandingEntry">
+    <Position X="12.25" Y="0.5" Width="2.5" />
+    <TypeIdentifier>
+      <HashCode>AADBEAEAAAAIgQAAAAAIAAAACAAAAAEgEIAAQQAAEAA=</HashCode>
+      <FileName>Standings\StandingEntry.cs</FileName>
+    </TypeIdentifier>
+    <ShowAsAssociation>
+      <Property Name="Player" />
+    </ShowAsAssociation>
+  </Class>
+  <Class Name="SwissGrid.Core.Pairing.ColorAllocator">
+    <Position X="12.25" Y="7.5" Width="2.5" />
+    <Members>
+      <Method Name="GetConflictLevel" Hidden="true" />
+      <Method Name="GetPreference" Hidden="true" />
+    </Members>
+    <TypeIdentifier>
+      <HashCode>AAACAAAAAAAIAAAAAAAABAAAAAAAQAAAAAAAAAEAAAA=</HashCode>
+      <FileName>Pairing\ColorAllocator.cs</FileName>
+    </TypeIdentifier>
+  </Class>
+  <Interface Name="SwissGrid.Core.Interfaces.ITournamentLibrary">
+    <Position X="0.5" Y="0.5" Width="2.25" />
+    <Members>
+      <Method Name="Contains" Hidden="true" />
+      <Method Name="ReadExternal" Hidden="true" />
+      <Property Name="StorageLocation" Hidden="true" />
+    </Members>
+    <TypeIdentifier>
+      <HashCode>AAAAgIAAAAAgAAAAAAAAAAAAAAEAAAAAAAAEAAAQAAI=</HashCode>
+      <FileName>Interfaces\ITournamentLibrary.cs</FileName>
+    </TypeIdentifier>
+  </Interface>
+  <Enum Name="SwissGrid.Core.Enums.PlayerTitle" Collapsed="true">
+    <Position X="6.5" Y="6" Width="1.5" />
+    <TypeIdentifier>
+      <HashCode>AAAAEAAAAAAAAAEAAEwQAAIAAAAAAAAAAAAAAAEABAA=</HashCode>
+      <FileName>Enums\PlayerTitle.cs</FileName>
+    </TypeIdentifier>
+  </Enum>
+  <Font Name="Segoe UI" Size="9" />
+</ClassDiagram>
