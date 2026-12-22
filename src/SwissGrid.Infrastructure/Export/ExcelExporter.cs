@@ -98,7 +98,7 @@ public static class ExcelExporter
         {
             for (int c = 0; c < values.Length; c++)
             {
-                SetValue(sheet.Cell(r, c + 1), values[c]);
+                SetValue(sheet.Cell(r, c + 1), values[c], isText: TextColumns.Contains(columns[c]));
             }
 
             r++;
@@ -118,9 +118,26 @@ public static class ExcelExporter
         sheet.Columns(1, columns.Length).AdjustToContents(headerRow, r);
     }
 
-    /// <summary>Numbers are written as numbers, so they can be sorted and summed in Excel.</summary>
-    private static void SetValue(IXLCell cell, string text)
+    /// <summary>Columns typed by the user: always text, even when a name looks like a number ("Nan", "1E5").</summary>
+    private static readonly HashSet<string> TextColumns = new() { "Name", "White", "Black", "Title", "Nationality" };
+
+    /// <summary>
+    /// Numbers are written as numbers, so they can be sorted and summed in Excel. Points
+    /// such as "3½" become 3.5.
+    /// </summary>
+    private static void SetValue(IXLCell cell, string text, bool isText)
     {
+        if (isText)
+        {
+            cell.Value = text;
+            return;
+        }
+
+        if (text.EndsWith('½') && (text.Length == 1 || text[..^1].All(char.IsAsciiDigit)))
+        {
+            text = (text.Length == 1 ? "0" : text[..^1]) + ".5";
+        }
+
         if (double.TryParse(text, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture,
                 out double number))
         {

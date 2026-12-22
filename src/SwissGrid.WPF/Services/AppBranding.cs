@@ -27,7 +27,7 @@ public static class AppBranding
         get
         {
             Version? version = Assembly.GetExecutingAssembly().GetName().Version;
-            return version == null ? string.Empty : $"Version {version.Major}.{version.Minor}";
+            return version == null ? string.Empty : $"Version {version.ToString(version.Build > 0 ? 3 : 2)}";
         }
     }
 

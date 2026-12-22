@@ -176,6 +176,8 @@ SwissGrid is made for local events, where a tournament may have few players (for
 4 players and 5 rounds). The FIDE rule "never the same opponent twice" makes such a
 tournament impossible, so the **Tournament Details** page has an option
 **"Allow rematches when no other pairing is possible"** (off by default, saved in the file).
+Since 2.2.3 the program also offers it during the tournament, when the next round has no
+pairing without a rematch.
 
 With the option on:
 
@@ -208,8 +210,8 @@ meets the same opponent a third time.
 - Near the end of a tournament with few players, there may be **no valid pairing** without
   a rematch. For example, after three rounds in which {P1,P2,P3} met only {P4,P5,P6}, the
   remaining games form two triangles and cannot be paired. Without the "Allow rematches"
-  option the program refuses to generate the round and says why. With the option, it pairs
-  the round with a single rematch (section 3.9).
+  option the program says why and asks whether to switch it on (2.2.3). With the option, it
+  pairs the round with a single rematch (section 3.9).
 - Ratings are used for seeding and ordering only. They are never recalculated.
 
 ## 5. Tie-breaks

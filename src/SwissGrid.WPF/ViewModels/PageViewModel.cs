@@ -48,6 +48,15 @@ public abstract class PageViewModel : ViewModelBase
     /// <summary>Reloads the page's data from the tournament. Called after every change.</summary>
     public abstract void Refresh();
 
+    /// <summary>
+    /// True when the page holds something typed by the user that is not saved yet. The main
+    /// window then asks before leaving the page, so it is never lost silently.
+    /// </summary>
+    public virtual bool HasUnsavedInput => false;
+
+    /// <summary>Saves what the user typed. Returns false when it is not valid (the user was told why).</summary>
+    public virtual bool SaveInput() => true;
+
     /// <summary>Raises the change notification of <see cref="IsAvailable"/>.</summary>
     public void RefreshAvailability() => OnPropertyChanged(nameof(IsAvailable));
 

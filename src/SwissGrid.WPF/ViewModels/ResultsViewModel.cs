@@ -1,5 +1,6 @@
 using System.Collections.ObjectModel;
 using System.Windows.Input;
+using System.Windows.Threading;
 using SwissGrid.Core.Enums;
 using SwissGrid.Core.Models;
 using SwissGrid.WPF.Services;
@@ -54,7 +55,9 @@ public class ResultsViewModel : PageViewModel
             if (Rows.Any(r => r.IsModified) &&
                 !Dialogs.Confirm("You have results that are not saved. Leave this round and lose them?", "Unsaved results"))
             {
-                OnPropertyChanged(nameof(SelectedRound)); // put the tab back
+                // The list ignores a change made while it is still selecting: put the tab back
+                // just after it has finished.
+                Dispatcher.CurrentDispatcher.BeginInvoke(HighlightShownRound);
                 return;
             }
 
@@ -102,6 +105,14 @@ public class ResultsViewModel : PageViewModel
 
     private Round? Round => Tournament?.Rounds.FirstOrDefault(r => r.Number == _selectedRoundNumber);
 
+    public override bool HasUnsavedInput => IsEditable && Rows.Any(r => r.IsModified);
+
+    public override bool SaveInput()
+    {
+        SaveResults();
+        return !HasUnsavedInput;
+    }
+
     public override void Refresh()
     {
         Rounds.Clear();
@@ -117,6 +128,19 @@ public class ResultsViewModel : PageViewModel
         _selectedRoundNumber = Tournament?.CurrentRound?.Number;
         OnPropertyChanged(nameof(SelectedRound));
         LoadRows();
+    }
+
+    /// <summary>
+    /// Highlights the tab of the round on screen again. The selection is cleared first, because
+    /// the list does nothing when it is told the value it already received.
+    /// </summary>
+    private void HighlightShownRound()
+    {
+        int? shown = _selectedRoundNumber;
+        _selectedRoundNumber = null;
+        OnPropertyChanged(nameof(SelectedRound));
+        _selectedRoundNumber = shown;
+        OnPropertyChanged(nameof(SelectedRound));
     }
 
     private void LoadRows()

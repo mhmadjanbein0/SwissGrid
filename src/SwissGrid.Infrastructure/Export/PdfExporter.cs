@@ -18,59 +18,26 @@ public static class PdfExporter
     private const string HeaderFill = "#EDF1F7";
     private const string Line = "#E2E6EE";
     private const string Accent = "#1C2C4C";
-    /// <summary>"Segoe UI" when its files were found in the Windows fonts folder, otherwise Arial from the system fonts.</summary>
-    private static readonly string FontFamily;
+
+    /// <summary>
+    /// Windows fonts, in order: Segoe UI (Latin, Arabic, Cyrillic, Greek...), then the fonts that hold
+    /// the characters it does not have (Chinese, Japanese, Korean, symbols and emoji).
+    /// </summary>
+    private static readonly string[] FontFamilies =
+        { "Segoe UI", "Arial", "Microsoft YaHei", "Yu Gothic", "Malgun Gothic", "Segoe UI Symbol", "Segoe UI Emoji" };
 
     static PdfExporter()
     {
         QuestPDF.Settings.License = LicenseType.Community;
 
-        // QuestPDF adds its own Lato font to every text as a last fallback. Lato is a file next
-        // to the program, and the single-file SwissGrid.exe is published alone, so a missing
-        // fallback must not stop the export: the text simply uses the first font available.
+        // The fonts of Windows are used, so the single-file SwissGrid.exe does not need the
+        // Lato font file that QuestPDF puts next to the program.
+        QuestPDF.Settings.UseSystemFonts = true;
+
+        // A missing font, or a character that no font has (a rare letter in a player's name),
+        // must not stop the export: only that character is shown as an empty box.
         QuestPDF.Settings.ThrowOnMissingFontFamilies = false;
-
-        if (RegisterSegoeUi())
-        {
-            FontFamily = "Segoe UI";
-        }
-        else
-        {
-            QuestPDF.Settings.UseSystemFonts = true;
-            FontFamily = "Arial";
-        }
-    }
-
-    /// <summary>
-    /// Registers the Segoe UI files of Windows (regular, semibold, bold) under one family name.
-    /// QuestPDF does not use system fonts by itself, and its Lato file is not inside the
-    /// single-file exe, so the PDF would otherwise depend on a file next to the program.
-    /// </summary>
-    private static bool RegisterSegoeUi()
-    {
-        string folder = Environment.GetFolderPath(Environment.SpecialFolder.Fonts);
-        bool any = false;
-        foreach (string file in new[] { "segoeui.ttf", "seguisb.ttf", "segoeuib.ttf" })
-        {
-            string path = Path.Combine(folder, file);
-            if (!File.Exists(path))
-            {
-                continue;
-            }
-
-            try
-            {
-                using FileStream stream = File.OpenRead(path);
-                QuestPDF.Drawing.FontManager.RegisterFontWithCustomName("Segoe UI", stream);
-                any = true;
-            }
-            catch (IOException)
-            {
-                // Font not readable: the system fonts are used instead.
-            }
-        }
-
-        return any;
+        QuestPDF.Settings.ThrowOnMissingTextGlyphs = false;
     }
 
     public static void ExportStandings(Tournament t, IReadOnlyList<StandingEntry> standings, string subtitle, string filePath)
@@ -125,9 +92,7 @@ public static class PdfExporter
         {
             page.Size(landscape ? PageSizes.A4.Landscape() : PageSizes.A4);
             page.Margin(32);
-            // Segoe UI is on every Windows PC (and matches the program), so the single-file exe
-            // does not depend on the font file QuestPDF puts next to it.
-            page.DefaultTextStyle(x => x.FontFamily(FontFamily).FontSize(9.5f).FontColor(Text));
+            page.DefaultTextStyle(x => x.FontFamily(FontFamilies).FontSize(9.5f).FontColor(Text));
 
             page.Header().PaddingBottom(12).Column(header =>
             {
@@ -183,7 +148,7 @@ public static class PdfExporter
                     {
                         for (int i = 0; i < row.Length; i++)
                         {
-                            IContainer cell = table.Cell().BorderBottom(0.5f).BorderColor(Line).PaddingVertical(3).PaddingHorizontal(3);
+                            IContainer cell = table.Cell().ShowEntire().BorderBottom(0.5f).BorderColor(Line).PaddingVertical(3).PaddingHorizontal(3);
                             (IsLeft(i, nameColumn, columns) ? cell.AlignLeft() : cell.AlignCenter()).Text(row[i]);
                         }
                     }

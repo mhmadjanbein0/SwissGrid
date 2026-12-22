@@ -70,7 +70,7 @@ public static class RatingCalculator
 
             double expected = ratedGames.Sum(g => ExpectedScore(player.Rating, g.Opponent));
             int k = KFactor(player, tournament.StartDate);
-            double change = Math.Round(k * ((double)score - expected), 1);
+            double change = Math.Round(k * ((double)score - expected), 1) + 0.0; // + 0.0 turns "-0" into "0"
             results[player.Id] = new RatingResult(player.Id, ratedGames.Count, score, Math.Round(expected, 2), k, change,
                 performance);
         }

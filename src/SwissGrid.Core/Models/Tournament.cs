@@ -141,6 +141,17 @@ public class Tournament
     }
 
     /// <summary>
+    /// Allows rematches from now on. Unlike the other rules this can be done during the
+    /// tournament: with few players, a round may have no pairing left without a rematch, and
+    /// the tournament could otherwise never be finished.
+    /// </summary>
+    public void EnableRematches()
+    {
+        EnsureNotCompleted("The rematch rule");
+        AllowRematches = true;
+    }
+
+    /// <summary>
     /// Changes the organizer, arbiters, time control and end date. Unlike the details above,
     /// this is information only, so it can still be changed while the tournament is played.
     /// </summary>
@@ -419,7 +430,7 @@ public class Tournament
                 : "The tournament is already completed.";
         }
 
-        if (_rounds.Count < NumberOfRounds)
+        if (_rounds.Count < NumberOfRounds && !IsStoppedEarly)
         {
             return $"Only {_rounds.Count} of {NumberOfRounds} rounds have been played.";
         }
@@ -434,6 +445,13 @@ public class Tournament
 
     public bool CanComplete => GetCompleteProblem() == null;
 
+    /// <summary>
+    /// True when rounds are left but fewer than 2 players are still in the tournament (the
+    /// others withdrew). No round can be paired anymore, so it may be finished early.
+    /// </summary>
+    public bool IsStoppedEarly => Status == TournamentStatus.InProgress &&
+        _rounds.Count > 0 && _rounds.Count < NumberOfRounds && GetActivePlayers(NextRoundNumber).Count < 2;
+
     public Round GetRound(int roundNumber)
     {
         return _rounds.FirstOrDefault(r => r.Number == roundNumber)
@@ -441,7 +459,7 @@ public class Tournament
     }
 
     /// <summary>
-    /// Closes the tournament after the last round. From now on it is read-only.
+    /// Closes the tournament after the last round (or earlier, see <see cref="IsStoppedEarly"/>). From now on it is read-only.
     /// The UI must ask the user for confirmation before calling this method.
     /// </summary>
     public void Complete()

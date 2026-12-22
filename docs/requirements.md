@@ -47,7 +47,7 @@ other tournament formats (round-robin, knockout, teams).
 | FR-09 | Generate the next round with the Swiss system, only when the previous round is complete and rounds remain. | `TournamentService.GenerateNextRound`, `SwissPairingStrategy` |
 | FR-10 | Pairing rules: rating order in round 1, score groups later, colour balancing, boards numbered from 1, one bye for an odd number of players, never a player twice in a round. By default: no rematch and at most one bye per player. | `SwissPairingStrategy`, `ColorAllocator`, `PairingStrategy`, `Tournament.AddRound`, `Round` |
 | FR-10b | With *Allow rematches* on: when no pairing without a rematch exists, the round gets the fewest possible rematches; when every player already had a bye, the bye goes to the player with the fewest byes. Such boards are marked "Rematch" or "2nd bye". | `SwissPairingStrategy`, `Tournament.IsRematch/IsSecondBye`, `PairingsViewModel` |
-| FR-11 | If no valid pairing exists, fail with a clear message and add no round. | `PairingResult.Failure`, `PairingFailedException` |
+| FR-11 | If no valid pairing exists, add no round and explain why; offer to allow rematches, so the tournament can always be finished. | `PairingResult.Failure`, `PairingFailedException`, `Tournament.EnableRematches` |
 | FR-12 | Show the pairings of any round (round tabs): board, White, Black, result, marked bye. | `PairingsView`, `PairingsViewModel` |
 | FR-13 | Enter results (1-0, ½-½, 0-1, +/-, -/+, -/-) for any round, with quick keyboard entry. A bye needs no result. Results cannot be removed, and invalid results are rejected. | `ResultsViewModel`, `Tournament.RecordResult`, `Match.SetResult` |
 | FR-14 | Ask for confirmation when a saved result is changed (showing old → new), then recalculate the standings. | `ResultsViewModel` |
@@ -63,14 +63,14 @@ other tournament formats (round-robin, knockout, teams).
 | FR-18 | Standings sorted by points, then the tie-breaks in order. Players equal on everything share a rank, displayed with "=" and highlighted. | `StandingsCalculator`, `StandingEntry`, `StandingsView` |
 | FR-18b | If first place is still shared after the tournament is finished, the arbiter records the winner (play-off or drawing of lots). | `Tournament.SetPlayoffWinner`, `FinalResultsViewModel` |
 | FR-18c | Dashboard statistics: players, average and range of ratings, games played/left, rounds left, result split, byes, forfeits, late entries. | `TournamentStatistics`, `DashboardViewModel` |
-| FR-19 | Complete the tournament after the last round, with a confirmation. It is then read-only. | `Tournament.Complete`, `DashboardViewModel` |
+| FR-19 | Complete the tournament after the last round (or earlier, when fewer than 2 players are left), with a confirmation. It is then read-only. | `Tournament.Complete`, `DashboardViewModel` |
 | FR-20 | Final results: the winner, final standings with every tie-break, and a summary. | `FinalResultsViewModel`, `FinalResultsView` |
 
 ### Storage and export
 
 | ID | Requirement | Where it is implemented |
 |---|---|---|
-| FR-21 | Save automatically after every change. An explicit Save button is also provided. | `PageViewModel.ApplyChange`, `TournamentSession.Save` |
+| FR-21 | Save automatically after every change. An explicit Save button is also provided. Ask before leaving a page or closing with typed values not saved. | `PageViewModel.ApplyChange/HasUnsavedInput`, `TournamentSession.Save` |
 | FR-22 | Export a tournament to a chosen JSON file, and import a JSON file into the list. If the list already has the same tournament, the user chooses *Replace* or *Keep both* (the copy gets a new ID). | `HomeViewModel.ExportTournament/ImportTournament`, `JsonTournamentLibrary.ReadExternal` |
 | FR-22b | Export the standings, the pairings of the current round and the crosstable to PDF, the whole tournament to Excel, and the FIDE TRF-16 report. | `ExportService`, `PdfExporter`, `ExcelExporter`, `TrfExporter` |
 | FR-22c | Print the pairings of a round and the standings. | `PrintService` |
@@ -87,7 +87,7 @@ other tournament formats (round-robin, knockout, teams).
 | NFR-05 | A failed save never destroys the last valid file. | Write to `.tmp`, then `File.Replace` with a `.bak` backup |
 | NFR-06 | Loaded data is validated before it is used. | `Tournament.Restore` replays the data through every domain rule |
 | NFR-07 | Derived values are not stored. | Points, Buchholz, ratings, standings and round status are always calculated |
-| NFR-08 | Deterministic and testable logic. | Deterministic ordering; 144 automated xUnit tests, run by GitHub Actions on every push |
+| NFR-08 | Deterministic and testable logic. | Deterministic ordering; 150 automated xUnit tests, run by GitHub Actions on every push |
 | NFR-09 | Responsive user interface. | Pairing search capped at 200,000 steps; small data sets |
 | NFR-10 | Understandable code for students. | Small classes, comments that explain the reasons; only two packages, QuestPDF and ClosedXML, both for export |
 | NFR-11 | Opens and builds in Visual Studio. | Standard SDK-style `.sln` and `.csproj` files |

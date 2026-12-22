@@ -64,7 +64,7 @@
 - **Late entries** and **withdrawals**: right-click a player to withdraw them. Their games already played still count.
 
 ### Pairing and results
-- **Swiss pairing** by score groups (top half against bottom half). By default nobody meets the same opponent twice and nobody gets a second bye. With *Allow rematches* on, a round that cannot be paired otherwise gets the fewest possible rematches, and a second bye only when every player already had one.
+- **Swiss pairing** by score groups (top half against bottom half). By default nobody meets the same opponent twice and nobody gets a second bye. With *Allow rematches* on, a round that cannot be paired otherwise gets the fewest possible rematches, and a second bye only when every player already had one. If a small event runs out of new opponents, SwissGrid offers to switch this on for the next round.
 - **Colour balance:** White and Black alternate. No player gets more than two games of one colour over the other, unless no other pairing of the round exists.
 - **Keyboard result entry:** `1` for 1–0, `5` for ½–½, `0` for 0–1, `+` `-` `*` for forfeits.
 - Any earlier result can be **corrected** without disturbing the pairings that follow.
@@ -236,7 +236,7 @@ Data/                        Sample tournament file
 > [!IMPORTANT]
 > The Swiss pairing is a documented, simplified algorithm. It is **not** a certified FIDE Dutch-system implementation.
 
-- If no pairing is possible without a rematch, the round is not generated, unless rematches are allowed for the tournament. In that case SwissGrid uses as few rematches as possible and marks them on the Pairings page.
+- With few players and many rounds (for example 6 players and 5 rounds), a round may have no pairing without a rematch. SwissGrid then asks whether to allow rematches, uses as few as possible and marks them on the Pairings page.
 - Correcting an earlier result does not change the pairings of later rounds.
 - One tournament is open at a time; the others wait in the list.
 - The interface is in English only.
@@ -251,6 +251,7 @@ Data/                        Sample tournament file
 | **2.2** | Released | Tournament list, event officials and time control, player titles, rating change and performance, PDF / Excel / TRF export, colour-balance fix, sharper icon |
 | **2.2.1** | Released | FIDE TRF report closer to TRF-16 (federation, round dates, "Lastname, Firstname"); no TRF while results are missing; documentation aligned |
 | **2.2.2** | Released | Fix: PDF export failed in the downloaded SwissGrid.exe (missing font file) |
+| **2.2.3** | Released | Small events can no longer get stuck without a pairing; a question before leaving unsaved results or details; PDF and Excel export with any player name |
 | **3.0** | Planned | SQLite database and a reusable player list (club members) |
 
 ---

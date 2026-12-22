@@ -144,9 +144,9 @@ are in [pairing-and-tie-break-rules.md](pairing-and-tie-break-rules.md).
 ### Saving and loading
 
 - **Save:** `TournamentMapper.ToDto` builds DTOs, which are serialised with
-  `System.Text.Json` (indented, enums as text, `SchemaVersion = 2`). The JSON is written
-  to `tournament.json.tmp`, and then `File.Replace` swaps it in, keeping the previous file
-  as `tournament.json.bak`.
+  `System.Text.Json` (indented, enums as text, `SchemaVersion = 3`). The JSON is written
+  to `{id}.json.tmp`, and then `File.Replace` swaps it in, keeping the previous file
+  as `{id}.json.bak`.
 - **Load:** the file is read and deserialised (`JsonException` becomes a friendly message),
   and its `SchemaVersion` is checked. `TournamentMapper.FromDto` then calls
   `Tournament.Restore`, which replays the data through the normal domain methods: adding
@@ -154,7 +154,7 @@ are in [pairing-and-tie-break-rules.md](pairing-and-tie-break-rules.md).
   file is rejected with a clear `TournamentStorageException`.
 - **Format 1 files** (version 1) still load: the new fields (`FideId`, `JoinedRound`,
   `WithdrawnAfterRound`, `PlayoffWinnerId`) are missing, so they take their default
-  values. The next save writes format 2.
+  values. The same goes for format 2 (2.0 and 2.1). The next save writes format 3.
 
 ## 5. Where the OOP concepts appear
 
@@ -200,9 +200,11 @@ Version 2 changed decisions 1, 5 and 8 of version 1 and added decisions 9 to 14.
    given it must be unique too.
 6. **Minimum players = rounds + 1** (at least 2). Without this, the default rules (no
    rematch, one bye per player) could not hold for every round. With *Allow rematches* on,
-   2 players are enough: the round gets the fewest possible rematches instead.
-7. **Auto-save after each change**, plus an explicit Save button. If a save fails, the window
-   asks for confirmation before closing.
+   2 players are enough: the round gets the fewest possible rematches instead. The option can
+   also be switched on during the tournament, when a round has no other pairing (2.2.3).
+7. **Auto-save after each change**, plus an explicit Save button. Results or details typed but
+   not saved yet are never lost silently: the program asks before leaving the page or closing.
+   If a save fails, the window also asks for confirmation before closing.
 8. **Data location:** `%LOCALAPPDATA%\SwissGrid\Tournaments`, one `{id}.json` file per
    tournament, in a folder of the current user that is always writable. The file of 2.1 (and
    of version 1) is copied in once; `--data <folder>` uses another folder. One tournament is

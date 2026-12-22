@@ -146,6 +146,34 @@ public class TournamentDetailsViewModel : PageViewModel
         }
     }
 
+    public override bool HasUnsavedInput
+    {
+        get
+        {
+            Tournament? t = Tournament;
+            if (t == null || !IsInfoEditable)
+            {
+                return false;
+            }
+
+            bool detailsChanged = t.IsSetup &&
+                (Differs(Name, t.Name) || Differs(Location, t.Location) || StartDate?.Date != t.StartDate ||
+                 Differs(NumberOfRoundsText, t.NumberOfRounds.ToString()) || AllowRematches != t.AllowRematches);
+
+            return detailsChanged || EndDate?.Date != t.Info.EndDate ||
+                Differs(Organizer, t.Info.Organizer) || Differs(ChiefArbiter, t.Info.ChiefArbiter) ||
+                Differs(DeputyArbiter, t.Info.DeputyArbiter) || Differs(TimeControl, t.Info.TimeControl);
+        }
+    }
+
+    public override bool SaveInput()
+    {
+        SaveDetails();
+        return !HasUnsavedInput;
+    }
+
+    private static bool Differs(string? typed, string? saved) => (typed ?? string.Empty).Trim() != (saved ?? string.Empty);
+
     public override void Refresh()
     {
         if (Tournament != null)

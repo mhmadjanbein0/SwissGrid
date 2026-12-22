@@ -228,7 +228,9 @@ public class DashboardViewModel : PageViewModel
                 case TournamentStatus.InProgress:
                     if (Tournament.CanComplete)
                     {
-                        return "All rounds played: ready to finish.";
+                        return Tournament.IsStoppedEarly
+                            ? "Fewer than 2 players are left: the tournament can be finished now."
+                            : "All rounds played: ready to finish.";
                     }
 
                     // An unfinished round is already shown by the card title and progress bar.
@@ -288,10 +290,34 @@ public class DashboardViewModel : PageViewModel
 
         int roundNumber = tournament.NextRoundNumber;
 
-        // A PairingFailedException (no valid pairing) is a TournamentRuleException,
-        // so ApplyChange shows its explanation and nothing is changed.
+        // Few players: sometimes the round has no pairing left without a rematch. The user can
+        // allow rematches now; otherwise the tournament could never be finished.
+        bool enableRematches = false;
+        if (!tournament.AllowRematches && tournament.CanGenerateNextRound &&
+            !Session.Service.PairingStrategy.GeneratePairings(tournament).IsSuccess)
+        {
+            enableRematches = Dialogs.Confirm(
+                $"Round {roundNumber} cannot be paired without two players meeting again.\n\n" +
+                "Allow rematches in this tournament? SwissGrid uses as few as possible.",
+                "No pairing without a rematch");
+            if (!enableRematches)
+            {
+                return;
+            }
+        }
+
+        // Any other rule problem is a TournamentRuleException: ApplyChange shows its
+        // explanation and nothing is changed.
         bool generated = ApplyChange(
-            () => Session.Service.GenerateNextRound(tournament),
+            () =>
+            {
+                if (enableRematches)
+                {
+                    tournament.EnableRematches();
+                }
+
+                Session.Service.GenerateNextRound(tournament);
+            },
             $"Round {roundNumber} pairings generated.",
             errorTitle: "Cannot generate the round");
 

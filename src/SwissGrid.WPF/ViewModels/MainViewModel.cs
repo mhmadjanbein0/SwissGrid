@@ -125,7 +125,7 @@ public class MainViewModel : ViewModelBase
     public void NavigateTo(PageKind kind)
     {
         PageViewModel page = Pages.First(p => p.Kind == kind);
-        if (!page.IsAvailable)
+        if (!page.IsAvailable || (page == CurrentPage && page.HasUnsavedInput) || !ConfirmLeavePage())
         {
             return;
         }
@@ -135,11 +135,36 @@ public class MainViewModel : ViewModelBase
     }
 
     /// <summary>
+    /// Results or details typed on the current page but not saved: ask whether to save them.
+    /// Returns false to stay on the page (cancelled, or the values are not valid).
+    /// </summary>
+    private bool ConfirmLeavePage()
+    {
+        if (!CurrentPage.HasUnsavedInput)
+        {
+            return true;
+        }
+
+        return _dialogs.AskYesNoCancel($"Save the changes on the {CurrentPage.Title} page?", "Unsaved changes") switch
+        {
+            true => CurrentPage.SaveInput(),
+            false => true, // the page is read again from the tournament when it is opened next time
+            null => false
+        };
+    }
+
+    /// <summary>
     /// Called by the window before closing. Returns false to keep the window open.
-    /// Normally everything is auto-saved; this only matters if the last save failed.
+    /// Every saved change is already in the file; this matters for values typed but not saved,
+    /// and if the last save failed.
     /// </summary>
     public bool ConfirmClose()
     {
+        if (!ConfirmLeavePage())
+        {
+            return false;
+        }
+
         if (!Session.HasUnsavedChanges)
         {
             return true;
@@ -152,6 +177,13 @@ public class MainViewModel : ViewModelBase
 
     private void Save()
     {
+        // The values typed on the page are part of what the user wants to save.
+        if (CurrentPage.HasUnsavedInput)
+        {
+            CurrentPage.SaveInput();
+            return;
+        }
+
         try
         {
             Session.Save();

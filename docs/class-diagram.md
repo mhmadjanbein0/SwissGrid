@@ -832,3 +832,4 @@ sets the window icon and asks before closing with unsaved changes.
 | `PdfExporter`, `ExcelExporter`, `TrfExporter`, `ExportContent` (new, Infrastructure) | PDF (QuestPDF), Excel (ClosedXML), FIDE TRF-16 | 2.2 | Official reports |
 | `ExportService`, `AppSettings` (new, WPF); `TournamentSession` uses the library | Export menu, last opened tournament | 2.2 | Same |
 | DTOs, `JsonTournamentRepository` | Format 3: new fields; formats 1 and 2 still load | 2.2 | Save the new data |
+| `Tournament.EnableRematches`, `IsStoppedEarly`; `PageViewModel.HasUnsavedInput`, `SaveInput` | Allow rematches during the tournament, finish early when fewer than 2 players are left, ask before losing typed values | 2.2.3 | Small events never get stuck; no lost input |
