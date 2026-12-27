@@ -109,12 +109,12 @@
                         </Style>
                     </DataGrid.RowStyle>
                     <DataGrid.Columns>
-                        <DataGridTextColumn Header="No." Binding="{Binding Player.Id}" Width="45" ElementStyle="{StaticResource CenterCell}" />
-                        <DataGridTextColumn Header="Title" Binding="{Binding TitleText}" Width="50" ElementStyle="{StaticResource BoldCenterCell}" />
+                        <DataGridTextColumn Header="No." Binding="{Binding Player.Id}" Width="45" MinWidth="45" ElementStyle="{StaticResource CenterCell}" />
+                        <DataGridTextColumn Header="Title" Binding="{Binding TitleText}" Width="50" MinWidth="50" ElementStyle="{StaticResource BoldCenterCell}" />
                         <DataGridTextColumn Header="Name" Binding="{Binding Player.FullName}" Width="2*" MinWidth="120" />
-                        <DataGridTextColumn Header="FIDE ID" Binding="{Binding Player.FideId}" Width="90" />
-                        <DataGridTextColumn Header="Rtg" Binding="{Binding Player.Rating, StringFormat={}{0:0;-0;–}}" Width="55" ElementStyle="{StaticResource CenterCell}" />
-                        <DataGridTextColumn Header="Fed" Binding="{Binding Player.Nationality}" Width="55" />
+                        <DataGridTextColumn Header="FIDE ID" Binding="{Binding Player.FideId}" Width="90" MinWidth="90" />
+                        <DataGridTextColumn Header="Rtg" Binding="{Binding Player.Rating, StringFormat={}{0:0;-0;–}}" Width="55" MinWidth="55" ElementStyle="{StaticResource CenterCell}" />
+                        <DataGridTextColumn Header="Fed" Binding="{Binding Player.Nationality}" Width="55" MinWidth="55" />
                         <DataGridTextColumn Header="Status" Binding="{Binding StatusText}" Width="*" MinWidth="150" />
                     </DataGrid.Columns>
                 </DataGrid>

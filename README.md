@@ -252,6 +252,7 @@ Data/                        Sample tournament file
 | **2.2.1** | Released | FIDE TRF report closer to TRF-16 (federation, round dates, "Lastname, Firstname"); no TRF while results are missing; documentation aligned |
 | **2.2.2** | Released | Fix: PDF export failed in the downloaded SwissGrid.exe (missing font file) |
 | **2.2.3** | Released | Small events can no longer get stuck without a pairing; a question before leaving unsaved results or details; PDF and Excel export with any player name |
+| **2.2.4** | Released | Fix: numbers in the tables are no longer cut off when the window is small |
 | **3.0** | Planned | SQLite database and a reusable player list (club members) |
 
 ---

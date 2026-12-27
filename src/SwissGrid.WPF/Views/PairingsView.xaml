@@ -35,15 +35,15 @@
                     </Style>
                 </DataGrid.RowStyle>
                 <DataGrid.Columns>
-                    <DataGridTextColumn Header="Bo." Binding="{Binding BoardNumber}" Width="50" ElementStyle="{StaticResource BoldCenterCell}" />
-                    <DataGridTextColumn Header="White" Binding="{Binding WhiteText}" Width="*" MinWidth="180" />
-                    <DataGridTextColumn Header="Rtg" Binding="{Binding WhiteRating}" Width="60" ElementStyle="{StaticResource MutedCenterCell}" />
-                    <DataGridTextColumn Binding="{Binding WhitePoints}" Width="50" ElementStyle="{StaticResource CenterCell}"><DataGridTextColumn.Header><TextBlock Text="Pts" ToolTip="Points before this round" /></DataGridTextColumn.Header></DataGridTextColumn>
-                    <DataGridTextColumn Header="Result" Binding="{Binding ResultText}" Width="90" ElementStyle="{StaticResource BoldCenterCell}" />
-                    <DataGridTextColumn Binding="{Binding BlackPoints}" Width="50" ElementStyle="{StaticResource CenterCell}"><DataGridTextColumn.Header><TextBlock Text="Pts" ToolTip="Points before this round" /></DataGridTextColumn.Header></DataGridTextColumn>
-                    <DataGridTextColumn Header="Black" Binding="{Binding BlackText}" Width="*" MinWidth="180" />
-                    <DataGridTextColumn Header="Rtg" Binding="{Binding BlackRating}" Width="60" ElementStyle="{StaticResource MutedCenterCell}" />
-                    <DataGridTextColumn Header="Note" Binding="{Binding Note}" Width="80" ElementStyle="{StaticResource MutedCenterCell}" />
+                    <DataGridTextColumn Header="Bo." Binding="{Binding BoardNumber}" Width="50" MinWidth="50" ElementStyle="{StaticResource BoldCenterCell}" />
+                    <DataGridTextColumn Header="White" Binding="{Binding WhiteText}" Width="*" MinWidth="108" />
+                    <DataGridTextColumn Header="Rtg" Binding="{Binding WhiteRating}" Width="60" MinWidth="60" ElementStyle="{StaticResource MutedCenterCell}" />
+                    <DataGridTextColumn Binding="{Binding WhitePoints}" Width="50" MinWidth="50" ElementStyle="{StaticResource CenterCell}"><DataGridTextColumn.Header><TextBlock Text="Pts" ToolTip="Points before this round" /></DataGridTextColumn.Header></DataGridTextColumn>
+                    <DataGridTextColumn Header="Result" Binding="{Binding ResultText}" Width="90" MinWidth="90" ElementStyle="{StaticResource BoldCenterCell}" />
+                    <DataGridTextColumn Binding="{Binding BlackPoints}" Width="50" MinWidth="50" ElementStyle="{StaticResource CenterCell}"><DataGridTextColumn.Header><TextBlock Text="Pts" ToolTip="Points before this round" /></DataGridTextColumn.Header></DataGridTextColumn>
+                    <DataGridTextColumn Header="Black" Binding="{Binding BlackText}" Width="*" MinWidth="108" />
+                    <DataGridTextColumn Header="Rtg" Binding="{Binding BlackRating}" Width="60" MinWidth="60" ElementStyle="{StaticResource MutedCenterCell}" />
+                    <DataGridTextColumn Header="Note" Binding="{Binding Note}" Width="80" MinWidth="80" ElementStyle="{StaticResource MutedCenterCell}" />
                 </DataGrid.Columns>
             </DataGrid>
         </Border>
