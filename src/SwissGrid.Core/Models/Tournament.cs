@@ -595,11 +595,8 @@ public class Tournament
         TournamentInfo? info = null,
         bool rematchesEnabledDuringPlay = false)
     {
-        // Switched on during the tournament: start without rematches, then switch them on again.
-        bool enableAfterStart = allowRematches && rematchesEnabledDuringPlay && status != TournamentStatus.Setup;
-
         var tournament = new Tournament(id);
-        tournament.UpdateDetails(name, location, startDate, numberOfRounds, allowRematches && !enableAfterStart);
+        tournament.UpdateDetails(name, location, startDate, numberOfRounds, allowRematches);
         if (info != null)
         {
             tournament.UpdateInfo(info);
@@ -642,11 +639,10 @@ public class Tournament
             return tournament;
         }
 
+        // Started with the saved rematch rule, also when it was switched on later: players may have
+        // been removed after the start, so the stricter minimum without rematches could fail here.
         tournament.Start();
-        if (enableAfterStart)
-        {
-            tournament.EnableRematches();
-        }
+        tournament.RematchesEnabledDuringPlay = allowRematches && rematchesEnabledDuringPlay;
 
         foreach (Round round in roundList)
         {

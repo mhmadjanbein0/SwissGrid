@@ -190,6 +190,25 @@ public class RematchTests
     }
 
     [Fact]
+    public void RematchesEnabledDuringPlay_WithPlayersRemovedAfterTheStart_CanStillBeLoaded()
+    {
+        // 2 of 4 players are removed before round 1: fewer than "rounds + 1" are left.
+        Tournament t = TestData.CreateTournament(4, 3);
+        t.RemovePlayer(TestData.Id(t, "P3"));
+        t.RemovePlayer(TestData.Id(t, "P4"));
+        TestData.CreateService().GenerateNextRound(t);
+        TestData.AllDraws(t);
+        t.EnableRematches();
+        TestData.CreateService().GenerateNextRound(t);
+
+        Tournament loaded = TournamentMapper.FromDto(TournamentMapper.ToDto(t));
+
+        Assert.Equal(2, loaded.Rounds.Count);
+        Assert.True(loaded.AllowRematches);
+        Assert.True(loaded.RematchesEnabledDuringPlay);
+    }
+
+    [Fact]
     public void CreateCopy_RematchesChosenBeforeTheStart_AreKept()
     {
         var t = new Tournament("Small", null, new DateTime(2025, 1, 10), 5, allowRematches: true);
