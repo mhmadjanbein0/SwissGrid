@@ -1,6 +1,7 @@
 using SwissGrid.Core.Enums;
 using SwissGrid.Core.Exceptions;
 using SwissGrid.Core.Models;
+using SwissGrid.Core.Pairing;
 using SwissGrid.Core.Services;
 using SwissGrid.Infrastructure.Persistence;
 
@@ -137,5 +138,79 @@ public class RematchTests
         dto.NumberOfRounds = 3;     // 4 players need rounds <= 3 without the option
         dto.Status = TournamentStatus.Setup;
         Assert.False(TournamentMapper.FromDto(dto).AllowRematches);
+    }
+
+    /// <summary>
+    /// 5 players: P3, P4 and P5 each had a bye and never met each other, then P1 and P2 withdraw.
+    /// Round 4 has new opponents for everybody, but nobody is left for the bye.
+    /// </summary>
+    private static Tournament NobodyLeftForTheBye()
+    {
+        Tournament t = TestData.CreateTournament(5, 4);
+        const MatchResult draw = MatchResult.Draw;
+        TestData.AddManualRound(t, ("P1", "P3", draw), ("P4", "P2", draw), ("P5", null, MatchResult.Bye));
+        TestData.AddManualRound(t, ("P5", "P1", draw), ("P2", "P3", draw), ("P4", null, MatchResult.Bye));
+        TestData.AddManualRound(t, ("P1", "P4", draw), ("P5", "P2", draw), ("P3", null, MatchResult.Bye));
+        t.WithdrawPlayer(TestData.Id(t, "P1"));
+        t.WithdrawPlayer(TestData.Id(t, "P2"));
+        return t;
+    }
+
+    [Fact]
+    public void NobodyLeftForTheBye_TheReasonIsTheBye_NotARematch()
+    {
+        Tournament t = NobodyLeftForTheBye();
+
+        PairingResult result = new SwissPairingStrategy().GeneratePairings(t);
+
+        // The Dashboard shows this message when it asks whether to allow rematches.
+        Assert.False(result.IsSuccess);
+        Assert.Contains("needs a bye", result.ErrorMessage);
+        Assert.DoesNotContain("second time", result.ErrorMessage);
+
+        t.EnableRematches();
+        Round round = TestData.CreateService().GenerateNextRound(t);
+        Assert.True(t.IsSecondBye(round.ByeMatch!));
+        Assert.DoesNotContain(round.Matches, t.IsRematch);
+    }
+
+    [Fact]
+    public void CreateCopy_RematchesEnabledDuringPlay_AreOffInTheCopy_AlsoAfterLoading()
+    {
+        Tournament t = NobodyLeftForTheBye();
+        t.EnableRematches();
+        TestData.CreateService().GenerateNextRound(t);
+
+        Tournament loaded = TournamentMapper.FromDto(TournamentMapper.ToDto(t));
+
+        Assert.True(loaded.AllowRematches);
+        Assert.True(loaded.RematchesEnabledDuringPlay);
+        Assert.False(t.CreateCopy("Next month").AllowRematches);
+        Assert.False(loaded.CreateCopy("Next month").AllowRematches);
+    }
+
+    [Fact]
+    public void CreateCopy_RematchesChosenBeforeTheStart_AreKept()
+    {
+        var t = new Tournament("Small", null, new DateTime(2025, 1, 10), 5, allowRematches: true);
+        t.AddPlayer("P1", 2000);
+        t.AddPlayer("P2", 1900);
+        t.Start();
+        t.EnableRematches(); // already on: still the choice made before the start
+
+        Tournament loaded = TournamentMapper.FromDto(TournamentMapper.ToDto(t));
+
+        Assert.False(loaded.RematchesEnabledDuringPlay);
+        Assert.True(loaded.CreateCopy("Next month").AllowRematches);
+    }
+
+    [Fact]
+    public void EnableRematches_DuringSetup_CountsAsChosenBeforeTheStart()
+    {
+        Tournament t = TestData.CreateTournament(4, 3, start: false);
+        t.EnableRematches();
+
+        Assert.False(t.RematchesEnabledDuringPlay);
+        Assert.True(t.CreateCopy("Next month").AllowRematches);
     }
 }

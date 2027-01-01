@@ -60,6 +60,13 @@ public class Tournament
     /// </summary>
     public bool AllowRematches { get; private set; }
 
+    /// <summary>
+    /// True when <see cref="AllowRematches"/> was off at the start and was switched on during the
+    /// tournament (see <see cref="EnableRematches"/>). It was then an emergency for this event
+    /// only, so <see cref="CreateCopy"/> does not pass it on.
+    /// </summary>
+    public bool RematchesEnabledDuringPlay { get; private set; }
+
     public TournamentStatus Status { get; private set; }
 
     public IReadOnlyList<Player> Players => _players;
@@ -148,7 +155,13 @@ public class Tournament
     public void EnableRematches()
     {
         EnsureNotCompleted("The rematch rule");
+        if (AllowRematches)
+        {
+            return;
+        }
+
         AllowRematches = true;
+        RematchesEnabledDuringPlay = !IsSetup;
     }
 
     /// <summary>
@@ -171,10 +184,12 @@ public class Tournament
     /// <summary>
     /// A new tournament in the Setup state with the same details, information and players
     /// (without their results). Useful for a club that runs the same event every month.
+    /// Rematches are allowed in the copy only when that was chosen before the start.
     /// </summary>
     public Tournament CreateCopy(string name)
     {
-        var copy = new Tournament(name, Location, StartDate, NumberOfRounds, AllowRematches)
+        var copy = new Tournament(name, Location, StartDate, NumberOfRounds,
+            AllowRematches && !RematchesEnabledDuringPlay)
         {
             Info = Info
         };
@@ -577,10 +592,14 @@ public class Tournament
         IEnumerable<Round> rounds,
         int? playoffWinnerId = null,
         bool allowRematches = false,
-        TournamentInfo? info = null)
+        TournamentInfo? info = null,
+        bool rematchesEnabledDuringPlay = false)
     {
+        // Switched on during the tournament: start without rematches, then switch them on again.
+        bool enableAfterStart = allowRematches && rematchesEnabledDuringPlay && status != TournamentStatus.Setup;
+
         var tournament = new Tournament(id);
-        tournament.UpdateDetails(name, location, startDate, numberOfRounds, allowRematches);
+        tournament.UpdateDetails(name, location, startDate, numberOfRounds, allowRematches && !enableAfterStart);
         if (info != null)
         {
             tournament.UpdateInfo(info);
@@ -624,6 +643,10 @@ public class Tournament
         }
 
         tournament.Start();
+        if (enableAfterStart)
+        {
+            tournament.EnableRematches();
+        }
 
         foreach (Round round in roundList)
         {

@@ -106,7 +106,9 @@
   gets the fewest possible rematches; if every player already had a bye, the player with
   the fewest byes gets it. The Pairings page marks these boards "Rematch" or "2nd bye".
 - **Exceptions:** the current round is incomplete (the card shows how many results are
-  missing), or no valid pairing exists (a clear message, and no round is created).
+  missing), or no valid pairing exists. The system then gives the reason (no new opponent, or
+  no player left for the bye) and asks whether to allow rematches and second byes. With *No*,
+  no round is created.
 
 ### UC-07 View pairings
 - The arbiter picks a round tab. The system lists board, White, rating, points before the
@@ -200,6 +202,8 @@
   creates a new tournament with the same details, officials and players, a new ID, the
   state Setup and " (copy)" after the name, then opens *Tournament Details*. Useful for a
   monthly club tournament.
+- **Rule:** *Allow rematches* is copied only when it was chosen before the start. When it was
+  switched on during the tournament (UC-06), it is off in the copy.
 
 ### UC-21 Delete tournament
 - **Main flow:** the organizer chooses *Delete* in a tournament's ⋯ menu and confirms. The

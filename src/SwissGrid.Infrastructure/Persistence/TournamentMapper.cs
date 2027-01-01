@@ -21,6 +21,7 @@ public static class TournamentMapper
             StartDate = tournament.StartDate,
             NumberOfRounds = tournament.NumberOfRounds,
             AllowRematches = tournament.AllowRematches,
+            RematchesEnabledDuringPlay = tournament.RematchesEnabledDuringPlay,
             Status = tournament.Status,
             Organizer = tournament.Info.Organizer,
             ChiefArbiter = tournament.Info.ChiefArbiter,
@@ -97,7 +98,8 @@ public static class TournamentMapper
                 rounds,
                 dto.PlayoffWinnerId,
                 dto.AllowRematches,
-                info);
+                info,
+                dto.RematchesEnabledDuringPlay);
         }
         catch (TournamentRuleException ex)
         {

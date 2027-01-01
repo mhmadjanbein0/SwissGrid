@@ -53,6 +53,7 @@ classDiagram
         +int NumberOfRounds
         +TournamentInfo Info
         +bool AllowRematches
+        +bool RematchesEnabledDuringPlay
         +TournamentStatus Status
         +IReadOnlyList~Player~ Players
         +IReadOnlyList~Round~ Rounds
@@ -474,6 +475,7 @@ classDiagram
         +DateTime StartDate
         +int NumberOfRounds
         +bool AllowRematches
+        +bool RematchesEnabledDuringPlay
         +TournamentStatus Status
         +List~PlayerDto~? Players
         +List~RoundDto~? Rounds

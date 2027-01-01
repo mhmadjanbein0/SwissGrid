@@ -177,7 +177,8 @@ SwissGrid is made for local events, where a tournament may have few players (for
 tournament impossible, so the **Tournament Details** page has an option
 **"Allow rematches when no other pairing is possible"** (off by default, saved in the file).
 Since 2.2.3 the program also offers it during the tournament, when the next round has no
-pairing without a rematch.
+pairing without a rematch or a second bye; the question gives the reason. An option switched
+on this way is valid for that tournament only: a duplicate of it starts with the option off.
 
 With the option on:
 

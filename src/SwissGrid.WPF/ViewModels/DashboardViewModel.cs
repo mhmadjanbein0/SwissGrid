@@ -2,6 +2,7 @@ using System.Windows;
 using System.Windows.Input;
 using SwissGrid.Core.Enums;
 using SwissGrid.Core.Models;
+using SwissGrid.Core.Pairing;
 using SwissGrid.Core.Statistics;
 using SwissGrid.WPF.Services;
 
@@ -290,19 +291,24 @@ public class DashboardViewModel : PageViewModel
 
         int roundNumber = tournament.NextRoundNumber;
 
-        // Few players: sometimes the round has no pairing left without a rematch. The user can
-        // allow rematches now; otherwise the tournament could never be finished.
+        // Few players: sometimes the round has no pairing left without a rematch or a second bye.
+        // The user can allow both now; otherwise the tournament could never be finished.
         bool enableRematches = false;
-        if (!tournament.AllowRematches && tournament.CanGenerateNextRound &&
-            !Session.Service.PairingStrategy.GeneratePairings(tournament).IsSuccess)
+        if (!tournament.AllowRematches && tournament.CanGenerateNextRound)
         {
-            enableRematches = Dialogs.Confirm(
-                $"Round {roundNumber} cannot be paired without two players meeting again.\n\n" +
-                "Allow rematches in this tournament? SwissGrid uses as few as possible.",
-                "No pairing without a rematch");
-            if (!enableRematches)
+            PairingResult pairing = Session.Service.PairingStrategy.GeneratePairings(tournament);
+            if (!pairing.IsSuccess)
             {
-                return;
+                // The engine knows the real reason: no new opponents, or no player left for the bye.
+                enableRematches = Dialogs.Confirm(
+                    $"{pairing.ErrorMessage}\n\n" +
+                    "Allow rematches and second byes in this tournament? SwissGrid uses as few rematches as " +
+                    "possible, and gives a second bye only when every player already had one.",
+                    $"Round {roundNumber} cannot be paired");
+                if (!enableRematches)
+                {
+                    return;
+                }
             }
         }
 

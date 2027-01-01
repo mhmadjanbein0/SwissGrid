@@ -38,6 +38,9 @@ public class TournamentDto
     /// <summary>SwissGrid 2.1: rematches allowed as a last resort. Missing in older files = false.</summary>
     public bool AllowRematches { get; set; }
 
+    /// <summary>Rematches were switched on after the start. Missing in older files = false (chosen before the start).</summary>
+    public bool RematchesEnabledDuringPlay { get; set; }
+
     public TournamentStatus Status { get; set; }
 
     public List<PlayerDto>? Players { get; set; }
